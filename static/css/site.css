@@ -360,5 +360,5 @@ th:first-child, td:first-child { text-align: left; }
   .real-bar .seg button { padding: 0 8px; font-size: .76rem; }
   .race-row { grid-template-columns: 124px 1fr 58px; gap: 8px; padding: 0 2px; } .race-name { white-space: nowrap; }
   .pipe-steps { gap: 6px; } .pipe-steps li + li::before { display: none; }
-  .stick { position: static; margin-top: 10px; background: var(--wash); box-shadow: none; }
 }
+@media (max-width: 980px) { .stick { position: static; margin-top: 10px; background: var(--wash); box-shadow: none; } }

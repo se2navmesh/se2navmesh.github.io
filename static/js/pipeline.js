@@ -18,7 +18,7 @@ const canvas = $("pipe-canvas");
 if (canvas) near(canvas, () => { try { boot(); } catch (e) { console.warn("pipeline figure unavailable", e); canvas.parentElement.classList.add("failed"); } });
 
 function boot() {
-  const st = createStage(canvas, { background: 0xf3f6fe, minDistance: 4, maxDistance: 22 }), { scene } = st;
+  const st = createStage(canvas, { background: 0xf3f6fe, minDistance: 4, maxDistance: 22 }), { scene } = st; st.camera.near = 1; st.camera.far = 60; st.camera.updateProjectionMatrix();   // thin layers need a fine depth range
   const G = new SE2Grid(64, 48, 0.1), T = G.tile, TW = G.tw, TH = G.th, R = 0.1, W = 6.4, H = 4.8;
   // ── the scene: boxes [x0, y0, z0, x1, y1, z1] ─────────────────
   const WALLS = [[3.0, 0, 0, 3.2, 2.0, 1.2], [3.0, 2.7, 0, 3.2, 4.8, 1.2], [0.9, 3.4, 0, 1.9, 4.2, 0.6], [1.2, 0, 0, 1.6, 1.0, 0.8], [4.4, 0, 1.0, 4.6, 4.8, 1.2]];
@@ -73,7 +73,7 @@ function boot() {
       g.frustumCulled = false; add(k).add(g);
     }
     // polygons
-    const pos = [[], []], edge = []; for (const [a, b, c, d, z, full] of polygonise(tx * T, ty * T, (tx + 1) * T, (ty + 1) * T)) { const h = z + 0.012, e = z + 0.02; pos[full ? 0 : 1].push(a, b, h, c, b, h, c, d, h, a, b, h, c, d, h, a, d, h); edge.push(a, b, e, c, b, e, c, b, e, c, d, e, c, d, e, a, d, e, a, d, e, a, b, e); }
+    const pos = [[], []], edge = []; for (const [a, b, c, d, z, full] of polygonise(tx * T, ty * T, (tx + 1) * T, (ty + 1) * T)) { const h = z + 0.022, e = z + 0.032; pos[full ? 0 : 1].push(a, b, h, c, b, h, c, d, h, a, b, h, c, d, h, a, d, h); edge.push(a, b, e, c, b, e, c, b, e, c, d, e, c, d, e, a, d, e, a, d, e, a, b, e); }
     const pol = add("polys"), parts = pos.map((p, i) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Mesh(g, KEPT); pol.add(m); return m; }), eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(edge, 3)); pol.add(new THREE.LineSegments(eg, rim));
     tiles.push({ root, kinds, parts, x: (x0 + x1) / 2, y: (y0 + y1) / 2, stage: -1, pop: 1, seen: false, order: tx + ty * 0.6 });
   }
@@ -171,6 +171,6 @@ function boot() {
     set(stage);
   }, mode);
   let on = false; onScreen(canvas, (v) => { on = v; });
-  st.look([0, 0, 0], [W, H, 0.7], -112, 46, 1.22); set(still ? 4 : 0); apply(true);
+  st.look([0, 0, 0], [W, H, 0.7], -112, 46, canvas.clientWidth > 1.5 * canvas.clientHeight ? 1 : 1.2); set(still ? 4 : 0); apply(true);
   if (location.search.includes("debug")) window.__pipe = { st, driver, tiles, get state() { return { mode, stage, mapping, mine, seen: tiles.filter((q) => q.seen).length, t, end: way && way.end }; } };
 }
