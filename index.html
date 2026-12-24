@@ -298,17 +298,19 @@
     <h2>Results</h2>
 
     <h3 class="first">The mesh reaches places a classical NavMesh drops</h3>
-    <p class="intro">Drag the divider, turn the scan. The SE(2) NavMesh covers 45% to 137% more area. Its restricted regions join rooms that the classical mesh leaves cut off, so the largest connected region becomes up to three times as large.</p>
+    <p class="intro">Drag the divider, or see what the SE(2) NavMesh adds. Turn the scan as you like. The SE(2) NavMesh covers 45% to 137% more area. Its restricted regions join rooms that the classical mesh leaves cut off, so the largest connected region becomes up to three times as large.</p>
     <div class="scene-tabs" id="compare-scenes" role="group" aria-label="Scene"></div>
     <div class="two">
       <div>
+        <div class="seg small cover-view" id="cover-view" role="group" aria-label="View"><button type="button" data-view="divider">Divider</button><button type="button" data-view="added">What SE(2) adds</button></div>
         <div class="fig3d cover card flush" id="coverage">
-          <canvas id="coverage-canvas" aria-label="Scan with the SE(2) NavMesh on the left of the divider and the classical NavMesh on the right. Drag to turn."></canvas>
+          <canvas id="coverage-canvas" aria-label="Scan with both meshes: side by side at the divider, or the classical NavMesh with the floor that only the SE(2) NavMesh adds. Drag to turn."></canvas>
           <span class="tag left">SE(2) NavMesh <b id="cov-ours"></b></span><span class="tag right">Classical NavMesh <b id="cov-other"></b></span>
           <div class="cut" id="coverage-cut" role="slider" tabindex="0" aria-label="Divider between the two meshes" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
           <div id="coverage-loading" class="viewer-loading">Loading the scan…</div>
         </div>
-        <ul class="legend under"><li><i style="background:#1f9486"></i>Every heading fits</li><li><i style="background:#5fb8ac"></i>Some headings fit</li><li><i style="background:#b57a00"></i>Circle fits</li><li><i style="background:linear-gradient(90deg,#a5d8d0 50%,#f6dc9a 50%)"></i>Cut off from the largest region</li></ul>
+        <ul class="legend under" id="added-legend" hidden><li><i style="background:#b57a00"></i>Classical NavMesh</li><li><i style="background:#1f9486"></i>Only in the SE(2) NavMesh</li><li><i style="background:linear-gradient(90deg,#f6dc9a 50%,#a5d8d0 50%)"></i>Paler: cut off from the largest region of its mesh</li></ul>
+        <ul class="legend under" id="cover-legend"><li><i style="background:#1f9486"></i>Every heading fits</li><li><i style="background:#5fb8ac"></i>Some headings fit</li><li><i style="background:#b57a00"></i>Circle fits</li><li><i style="background:linear-gradient(90deg,#a5d8d0 50%,#f6dc9a 50%)"></i>Cut off from the largest region</li></ul>
         <p id="compare-facts" class="fine"></p>
       </div>
       <div class="chart">

@@ -133,7 +133,8 @@ figcaption { font-size: .9rem; color: var(--muted); margin-top: 10px; line-heigh
 .fig3d.cover { aspect-ratio: 1.5; background: #fff; }
 .fig3d.failed::after, .failed .fig3d::after { content: "This figure needs WebGL."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
 .legend.float { position: absolute; left: 14px; top: 14px; padding: 9px 13px; border-radius: 11px; background: rgba(255,255,255,.88); }
-.legend.under { margin-top: 12px; }
+.legend.under { margin-top: 12px; } .legend[hidden] { display: none; }
+.cover-view { margin-bottom: 12px; } .cover.added .cut { display: none; }
 .readout { position: absolute; right: 14px; top: 14px; margin: 0; padding: 9px 13px; border-radius: 11px; background: rgba(255,255,255,.88); font-size: .86rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .readout b { color: var(--ink); font-weight: 600; }
 .transport { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); }

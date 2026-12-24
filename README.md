@@ -41,7 +41,7 @@ Every figure of the page is interactive; there are no static result images. One 
 | `pipeline.js` | the steps from geometry to path | computed in the browser |
 | `method.js` | footprint mask, heading layers, planner stages | computed in the browser (`mask.js`, `iso.js`) |
 | `replay.js` | local updates during a recorded walk | `static/replay/` |
-| `coverage.js` | SE(2) and classical NavMesh on six scans | `static/regions/`, `results-data.js` |
+| `coverage.js` | SE(2) and classical NavMesh on six scans, with a divider or on top of each other | `static/regions/`, `results-data.js` |
 | `tasks.js` | planner race, success and SPC curves | `static/data/tasks.json`, `static/regions/` |
 | `results.js` | refinement, random tasks, update time | `results-data.js` |
 

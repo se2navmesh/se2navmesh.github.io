@@ -21,14 +21,13 @@ const TABS = [
     parts: [{ name: "Corridor run", from: 0, to: 27.6, route: 0, track: [[0, 0], [2, 0], [19, 0.1], [26, 0.125], [72, 0.39], [88, 0.513], [113, 0.8], [133, 0.985], [138, 1]], marks: [[0, "Past the bins and into the corridor."], [28, "The long, narrow corridor. The whole run is 41 m."], [118, "The end of the corridor."]] },
       { name: "Through a doorway", from: 27.6, to: 41.08, route: 1, track: [[0, 0], [14, 0.17], [20, 0.27], [26, 0.36], [60, 0.92], [64, 0.97], [67.4, 1]], marks: [[0, "A run of 19 m, starting in the open area."], [26, "Along the corridor."], [60, "Through the doorway."]] },
       { name: "Around the furniture", from: 41.08, to: 51.7, route: 2, track: [[0, 0], [4.5, 0], [9, 0.05], [12, 0.09], [27, 0.382], [33, 0.47], [39, 0.56], [45, 0.66], [51, 0.8], [53.4, 0.84]], marks: [[0, "Out through the doorway again, for a run of 18 m."], [21, "Out of the corridor."], [38, "Past a cart and between the furniture to the goal."]] }] },
-  { id: "tight", name: "Tight spots", clip: "tables", size: [1920, 540], cam: [0, 0, 960, 540], view: [960, 0, 960, 540], speed: 1, note: "Two runs through the same gap, filmed from the front and from above. Both views are steadied on the tables; where the drone looked away, the view from above is filled in from the same recording.",
-    parts: [{ name: "Between tables", from: 0, to: 24.4, marks: [[0, "Lining up with the gap."], [4, "0.8 m between the tables: the robot fits lengthwise only."], [19, "Out on the other side, free to turn again."]] },
-      { name: "Under a crane", image: "tight_crane", text: "Under an overhanging crane: free floor below, blocked where the legs stand." }] },
+  { id: "tight", name: "Narrow gap", clip: "tables", size: [1920, 540], cam: [0, 0, 960, 540], view: [960, 0, 960, 540], speed: 1, note: "Two runs through the same gap, filmed from the front and from above. Both views are steadied on the tables; where the drone looked away, the view from above is filled in from the same recording.",
+    parts: [{ from: 0, to: 24.4, marks: [[0, "Lining up with the gap."], [4, "0.8 m between the tables: the robot fits lengthwise only."], [19, "Out on the other side, free to turn again."]] }] },
 ];
 
 const box = $("real");
 if (box) {
-  const tabs = $("real-tabs"), cam = $("real-cam"), side = $("real-side"), text = $("real-text"), note = $("real-note"), seg = $("real-routes"), play = $("real-play"), range = $("real-time"), dots = $("real-dots"), clock = $("real-clock"), run = $("real-run");
+  const tabs = $("real-tabs"), cam = $("real-cam"), side = $("real-side"), text = $("real-text"), note = $("real-note"), seg = $("real-routes"), play = $("real-play"), range = $("real-time"), dots = $("real-dots"), clock = $("real-clock");
   const video = el("video"); video.muted = true; video.playsInline = true; video.setAttribute("playsinline", ""); video.setAttribute("aria-label", "Recording of the run, without sound"); video.disablePictureInPicture = true; video.disableRemotePlayback = true;
   const badge = el("span", "real-badge"), files = {};
   let tab = null, part = null, map = null, view = null, goal = null, wish = false, seen = false, raf = 0, said = "", ready = false;
@@ -129,15 +128,14 @@ if (box) {
     dots.replaceChildren(); tab.parts.forEach((p, i) => { if (p.to) p.marks.forEach(([s, t], k) => { const b = el("button"), at = p.from + s / tab.speed; b.type = "button"; b.dataset.key = i + "-" + k; b.setAttribute("aria-label", t); b.title = t; b.style.left = "calc(9px + (100% - 18px) * " + (at / last()).toFixed(4) + ")"; b.addEventListener("click", () => seek(at + 0.02)); dots.append(b); }); });
     pick(0);
   }
-  /* A part is a stretch of the clip, a pair of pictures to slide between, or one picture. */
+  /* A part is a stretch of the clip, or a pair of pictures to slide between. */
   function pick(i) {
     const p = tab.parts[i], same = part && part.to && p.to, clip = !!p.to;
     if (same) { seek(p.from + 0.01); return; }
-    part = p; setPart(i, true); box.classList.toggle("solo", !clip); play.hidden = clock.hidden = dots.hidden = side.hidden = !clip; run.hidden = !!p.image; note.textContent = clip ? tab.note || "The surroundings are blurred on purpose." : "";
+    part = p; setPart(i, true); box.classList.toggle("solo", !clip); play.hidden = clock.hidden = dots.hidden = side.hidden = !clip; note.textContent = clip ? tab.note || "The surroundings are blurred on purpose." : "";
     if (!clip) {
       video.pause(); wish = false; cam.style.aspectRatio = "";
-      if (p.fade) { const over = el("div", "real-fade"), a = picture(p.fade[0], "The roof garden from above."), b = picture(p.fade[1], "The finished mesh of the roof garden."); over.append(a, b); cam.replaceChildren(over); range.value = 500; b.style.opacity = 0.5; p.top = b; }
-      else cam.replaceChildren(picture(p.image, p.text));
+      const over = el("div", "real-fade"), a = picture(p.fade[0], "The roof garden from above."), b = picture(p.fade[1], "The finished mesh of the roof garden."); over.append(a, b); cam.replaceChildren(over); range.value = 500; b.style.opacity = 0.5; p.top = b;
       say(p.text); return;
     }
     const [W, H] = tab.size, [x, y, w, h] = tab.cam || [0, 0, W, H]; cam.style.aspectRatio = w + " / " + h;
