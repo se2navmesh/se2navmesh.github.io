@@ -40,7 +40,7 @@ Per scene, the Explorer loads and displays:
    span cells from `field.bin`. Safe means the robot fits at every heading;
    restricted means it fits at only some headings.
 3. **Final SE(2) NavMesh polygons**: the exported Detour polygon graph from
-   `polyfield.bin`, drawn in green where every heading fits and in amber where only some do.
+   `polyfield.bin`, drawn in blue. **Voxels** replaces them with the carpet of item 2 in green and orange.
 4. **Editable start/goal pose arrows**: click **Set Start** or **Set Goal**, then
    left-drag on the scene to set position and yaw. The arrows are raised by
    `agent.height / 2` for display, while the stored pose `z` remains on the

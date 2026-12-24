@@ -2,7 +2,7 @@
 import { $, el, svgEl, choice, press, still, clamp, ease, onScreen } from "./ui.js";
 import { footprintMask, L, W, CELL, SIZE, MID } from "./mask.js";
 import { isoView, tween, along } from "./iso.js";
-import { SAFE, SOME, REGION, ACTIVE, FADED, OUTLINE, START, GOAL, PATH, EDGE, PULL, VERTEX, STAGE } from "./palette.js";
+import { REGION, REGION_B, ACTIVE, FADED, OUTLINE, START, GOAL, PATH, EDGE, PULL, VERTEX, STAGE } from "./palette.js";
 
 const rad = Math.PI / 180;
 
@@ -93,7 +93,7 @@ if (lay) {
       const a = l ? clamp(lift * 1.5, 0, 1) : 1, y = z(l);
       g.append(v.poly([[-0.25, -0.25], [7.55, -0.25], [7.55, 3.25], [-0.25, 3.25]], y - 0.02, { fill: "#fff", stroke: "#c9cdd1", "stroke-width": 1.2, "fill-opacity": 0.86 * a, "stroke-opacity": a }));
       REG.forEach((r, i) => {
-        const all = ok[i].every(Boolean), any = ok[i].some(Boolean), flat = lift < 0.02, open = flat ? any : ok[i][l], base = all ? SAFE : SOME;
+        const flat = lift < 0.02, open = flat ? ok[i].some(Boolean) : ok[i][l], base = i === 1 ? REGION_B : REGION;
         g.append(v.poly(r.pts, y, open ? { fill: base, "fill-opacity": (flat ? 1 : 0.7) * a, stroke: OUTLINE, "stroke-width": 1.4, "stroke-opacity": a } : { fill: "#f3f3f5", "fill-opacity": 0.8 * a, stroke: "#a9b0b6", "stroke-width": 1.3, "stroke-dasharray": "5 4", "stroke-opacity": a }));
       });
       if (lift > 0.4) { const t = clamp(lift * 2 - 0.9, 0, 1); g.append(Object.assign(v.robot(-1.05, 1.55, y, DEG[l] * rad, 0.86, 0.49)), v.text([-1.05, 0.3], y, DEG[l] + "°", { class: "lab", opacity: t })); }
@@ -113,7 +113,7 @@ if (lay) {
     }
     lay.replaceChildren(g);
   }
-  const NOTE = ["Every region keeps the list of headings that fit. The doorway is restricted: the robot only fits lengthwise.", "One copy of the floor per heading. A region appears only in the layers where the robot fits.", "Every dot is a place at one heading. Lines join the dots the robot can move or turn between.", ""];
+  const NOTE = ["Three regions. In the doorway the robot only fits lengthwise.", "One copy of the floor per heading. A region appears only in the layers where the robot fits.", "Every dot is a place at one heading. Lines join the dots the robot can move or turn between.", ""];
   const say = () => { $("layers-note").textContent = stage < 3 ? NOTE[stage] : sol ? "Turn to 0°, pass the doorway, turn back: " + sol.cost.toFixed(1) + " s at the robot's speed limits." : "No path: these headings leave no way from S to G."; };
   function go2(s) {
     stage = Number(s); sol = solve(); say(); const a = [lift, graph, prog], b = [stage ? 1 : 0, stage > 1 ? 1 : 0, stage > 2 && sol ? 1 : 0]; walk = 0; go(0, () => {});

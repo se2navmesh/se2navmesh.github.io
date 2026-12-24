@@ -28,6 +28,9 @@
 <script type="module">
   const page = new DOMParser().parseFromString(await (await fetch("./index.html")).text(), "text/html");
   document.body.prepend(document.importNode(page.querySelector("#explorer"), true));
+  // Headless Chrome skips waiting times, but not while something loads: keep loading until the first plan is there.
+  const hold = async () => { for (let i = 0; i < 20000 && !document.getElementById("plan-debug-json").textContent.trim(); i++) await fetch("./index.html", { cache: "no-store" }); };
+  hold();
   await import(new URL("./static/js/explorer.js", document.baseURI));
 </script>
 </body>

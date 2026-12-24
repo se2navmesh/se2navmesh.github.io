@@ -9,7 +9,7 @@ import { walkAlong } from "./route.js";
 import { SAFE, SOME, MESH, REBUILT, OUTLINE, PATH, EDGE } from "./palette.js";
 
 const NOTE = {
-  offline: ["A finished map: the surface of the scene as triangles.", "The surface is cut into 0.1 m voxels.", "Voxels the robot can stand on are kept: flat enough, low enough steps, enough room overhead.", "Footprint masks test 40 headings on every voxel. Green: all fit. Amber: some fit.", "Voxels with the same headings are joined into polygons. This is the SE(2) NavMesh.", "The planner searches polygons and headings together."],
+  offline: ["A finished map: the surface of the scene as triangles.", "The surface is cut into 0.1 m voxels.", "Voxels the robot can stand on are kept: flat enough, low enough steps, enough room overhead.", "Footprint masks test 40 headings on every voxel. Green: all fit. Orange: some fit.", "Voxels with the same headings are joined into polygons. This is the SE(2) NavMesh.", "The planner searches polygons and headings together."],
   online: ["Points from the robot's camera extend the reconstructed surface around it.", "Only the tiles that changed are cut into voxels again.", "Voxels the robot can stand on are kept.", "Footprint masks test 40 headings on every new voxel.", "The rebuilt tiles (green) are merged into the mesh; the rest (blue) stays as it was.", "The robot plans on the mesh it has so far."],
 };
 const canvas = $("pipe-canvas");
@@ -31,7 +31,7 @@ function boot() {
   const flat = (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const KEPT = flat(MESH), FRESH = flat(REBUILT);
   const cube = new THREE.BoxGeometry(R * 0.93, R * 0.93, R * 0.93), vox = (() => { const m = isoMaterial("#ffffff", "#8b9198", "#b3b9bf"); m.vertexShader = "varying vec3 vN, vC; void main() { vN = normalize(mat3(modelMatrix) * normal); vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }"; m.fragmentShader = "uniform vec3 uX, uY; varying vec3 vN, vC; void main() { vec3 w = vN * vN; gl_FragColor = vec4(vC * (w.z + uX * 1.05 * w.x + uY * 1.05 * w.y), 1.0);\n#include <colorspace_fragment>\n}"; return m; })();
-  const PAL = { grey: new THREE.Color("#d9dcdf"), dark: new THREE.Color("#a9b0b6"), ok: new THREE.Color("#9cc4de"), ok2: new THREE.Color("#b4d2e8"), safe: new THREE.Color(SAFE), some: new THREE.Color(SOME), none: new THREE.Color("#e6e8ea") };
+  const PAL = { grey: new THREE.Color("#d9dcdf"), dark: new THREE.Color("#a9b0b6"), ok: new THREE.Color("#ffffff"), ok2: new THREE.Color("#eef2f6"), safe: new THREE.Color(SAFE), some: new THREE.Color(SOME), none: new THREE.Color("#e6e8ea") };
 
   const M4 = new THREE.Matrix4(), tiles = [];
   const clip = (b, x0, y0, x1, y1) => { const c = [Math.max(b[0], x0), Math.max(b[1], y0), b[2], Math.min(b[3], x1), Math.min(b[4], y1), b[5]]; return c[3] - c[0] > 1e-6 && c[4] - c[1] > 1e-6 ? c : null; };

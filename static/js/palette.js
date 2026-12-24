@@ -1,7 +1,7 @@
 /* Colours of the figures, the same as in the paper. One colour, one meaning.
  * The logo, the hero drawing and the buttons keep the colours of the logo (site.css). */
-export const SAFE = "#74c476", SOME = "#fec44f";                 // every heading fits, some headings fit
-export const REGION = "#c6dbef", ACTIVE = "#9cc4de", FADED = "#e1e9f0", OUTLINE = "#1d4e6b";  // drawn regions
+export const SAFE = "#74c476", SOME = "#fec44f";                 // voxels: every heading fits, some headings fit. The mesh made from them is blue
+export const REGION = "#c6dbef", REGION_B = "#fdd0a2", ACTIVE = "#9cc4de", FADED = "#e1e9f0", OUTLINE = "#1d4e6b";  // drawn regions
 export const MESH = "#93bdd5", REBUILT = "#5fa03c";              // the mesh in 3D, and the part just rebuilt
 export const START = "#00a040", GOAL = "#d62222", PATH = "#ffe500", EDGE = "#1a1a1a", PULL = "#08519c", VERTEX = "#ffd35c";
 

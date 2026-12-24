@@ -1,7 +1,7 @@
 /* The drawing board: draw walls, watch the SE(2) NavMesh and the plan follow. */
 import { SE2Grid, ROBOT, N_YAW, N_HALF, D_YAW, FULL } from "./se2grid.js";
 import { planFeet, gaitLength } from "./steps.js";
-import { START, GOAL, EDGE, GOLD, STAGE_PATH } from "./palette.js";
+import { SAFE, SOME, START, GOAL, EDGE, GOLD, STAGE_PATH } from "./palette.js";
 
 const $ = (id) => document.getElementById(id);
 export const PRESETS = {
@@ -35,7 +35,7 @@ function boot() {
   const canvas = $("pg-canvas"), ctx = canvas.getContext("2d"), G = new SE2Grid();
   const W = G.w * G.res, H = G.h * G.res, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const layer = document.createElement("canvas"), lctx = layer.getContext("2d");
-  let robot, goal, mode = "se2", tool = "move", stage = 2, plan = null, route = null, t = 0, playing = false, hold = 0;
+  let robot, goal, mode = "se2", voxels = false, tool = "move", stage = 2, plan = null, route = null, t = 0, playing = false, hold = 0;
   let drag = null, hover = null, k = 100, dirty = true, meshDirty = true, visible = false, last = 0, seen = false, preset = "doorway";
   let home = null;  // where the robot walks back to
   const flash = new Float32Array(G.tw * G.th);
@@ -61,28 +61,32 @@ function boot() {
   tiles = Array.from({ length: G.tw * G.th }, () => []);
 
   const bits = (m) => { let n = 0; for (let i = 0; i < N_HALF; i++) n += (m >> i) & 1; return n; };
-  const SAFE = ["#74c476", "#6bbb6d", "#80cb82"], RIM = [[255, 240, 206], [254, 196, 79]];
-  function facet(v, h) {
-    if (v === FULL) return SAFE[h % 3];
-    const f = bits(v) / N_HALF, j = (h % 3) * 0.05;
-    return "rgb(" + RIM[0].map((a, i) => Math.round(a + (RIM[1][i] - a) * Math.min(1, 0.25 + f * 0.75 + j))).join(",") + ")";
+  const FACET = ["#b9d3ea", "#c6dbef", "#cfe1f2"];
+
+  // voxels as in the paper: green where all headings fit, orange where some do, white where none does
+  function paintVoxels(c, r) {
+    c.strokeStyle = "rgba(60,70,80,.3)"; c.lineWidth = Math.max(0.5, k / 130);
+    for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) {
+      const i = y * G.w + x; if (G.occ[i]) continue;
+      c.fillStyle = G.mask[i] === FULL ? SAFE : G.mask[i] ? SOME : "#fff"; c.fillRect(x * r, y * r, r, r); c.strokeRect(x * r, y * r, r, r);
+    }
   }
 
   function paintLayer() {
     layer.width = canvas.width; layer.height = canvas.height;
     const c = lctx, r = G.res * k;
     c.fillStyle = "#f3f3f5"; c.fillRect(0, 0, layer.width, layer.height);
-    for (const polys of tiles) for (const [x, y, w, h, v] of polys) {
+    if (voxels) paintVoxels(c, r);
+    else for (const polys of tiles) for (const [x, y, w, h] of polys) {
       const X = x * r, Y = y * r, X2 = (x + w) * r, Y2 = (y + h) * r, s = x * 7 + y * 13;
-      const classic = mode === "classic", col = (q) => (classic ? ["#b9d3ea", "#c6dbef", "#cfe1f2"][q % 3] : facet(v, q));
       const flip = (x + y) % 2;
       for (const half of [0, 1]) {
-        c.fillStyle = col(s + half); c.beginPath();
+        c.fillStyle = FACET[(s + half) % 3]; c.beginPath();
         if (flip) { c.moveTo(X, Y); c.lineTo(X2, Y2); if (half) c.lineTo(X2, Y); else c.lineTo(X, Y2); }
         else { c.moveTo(X2, Y); c.lineTo(X, Y2); if (half) c.lineTo(X2, Y2); else c.lineTo(X, Y); }
         c.closePath(); c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = 0.6; c.stroke();
       }
-      c.strokeStyle = "rgba(255,255,255,.42)"; c.lineWidth = Math.max(0.5, k / 110); c.strokeRect(X, Y, X2 - X, Y2 - Y);
+      c.strokeStyle = "rgba(29,78,107,.42)"; c.lineWidth = Math.max(0.5, k / 130); c.strokeRect(X, Y, X2 - X, Y2 - Y);
     }
     // walls: a face and a thin side, like the logo
     const run = (dy, col) => {
@@ -236,7 +240,7 @@ function boot() {
     });
     if (plan.ok) {
       const S = plan.stages;
-      if (stage !== 0) line(S[0].pts, "rgba(255,255,255,.75)", 0.022 * k);
+      if (stage !== 0) line(S[0].pts, "rgba(29,78,107,.6)", 0.022 * k);
       footprints(stage === 2 ? route.pts : S[stage].pts);
       line(S[stage].pts, EDGE, 0.086 * k); line(S[stage].pts, STAGE_PATH[stage], 0.06 * k);
     }
@@ -333,7 +337,11 @@ function boot() {
   const group = (id, attr, fn) => document.querySelectorAll("#" + id + " [data-" + attr + "]").forEach((b) => b.addEventListener("click", () => { press(id, attr, b.dataset[attr]); fn(b.dataset[attr]); }));
   const press = (id, attr, v) => document.querySelectorAll("#" + id + " [data-" + attr + "]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[attr] === v)));
   // switching the map type asks the same question again, from the same start
-  group("pg-mode", "mode", (v) => { mode = v; t = 0; remesh(all()); replan(); if (!plan.ok) playing = false; readout(); });
+  group("pg-mode", "mode", (v) => {
+    const next = v === "classic" ? "classic" : "se2"; voxels = v === "voxels"; meshDirty = dirty = true;
+    if (next === mode) return;  // the same map, drawn as voxels or as polygons
+    mode = next; t = 0; remesh(all()); replan(); if (!plan.ok) playing = false; readout();
+  });
   group("pg-tools", "tool", (v) => { tool = v; dirty = true; });
   group("pg-presets", "preset", (v) => { load(v); playing = plan.ok && !still; readout(); });
   group("pg-stages", "stage", (v) => { stage = +v; readout(); dirty = true; });

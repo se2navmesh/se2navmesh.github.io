@@ -11,8 +11,9 @@
  *   - scene.json  agent, yaw layers, bounds, configured start/goal
  *
  * What it does:
- *   - shows the navmesh in the textured scene, in the colours of the paper: green
- *     = safe (fits at every heading), amber = restricted (fits at only some);
+ *   - shows the navmesh in the textured scene, in the colours of the paper: the
+ *     mesh is blue; the voxels it is made from are green (safe, every heading fits)
+ *     or orange (restricted, only some fit). One view replaces the other;
  *   - heading lens: fades every polygon that is closed at one heading, either a
  *     chosen one or the walking robot's current one;
  *   - plans with polygon-level ASA over `polyfield.bin`, in the browser;
@@ -24,22 +25,23 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { createQuadruped, planSteps } from "./robot.js";
 import { gaitLength } from "./steps.js";
-import { SAFE, SOME, START, GOAL, EDGE, STAGE_PATH } from "./palette.js";
+import { SAFE, SOME, MESH, OUTLINE, START, GOAL, EDGE, STAGE_PATH } from "./palette.js";
 
 const $ = (id) => document.getElementById(id);
 const SCENES_URL = "./static/scenes/index.json";
 
 const COL = {
   bg: 0x0a1138,
-  safe: new THREE.Color(SAFE),       // fits at every heading
-  restricted: new THREE.Color(SOME), // fits at only some headings
+  mesh: new THREE.Color(MESH),       // polygons
+  safe: new THREE.Color(SAFE),       // voxels that fit at every heading
+  restricted: new THREE.Color(SOME), // voxels that fit at only some headings
   closed: new THREE.Color(0x3a4372),     // closed at the heading under the lens
   initialAstar: STAGE_PATH[0],
   initialAstarArrow: EDGE,
   stringPull: STAGE_PATH[1],
   secondAstar: STAGE_PATH[2],
   secondAstarArrow: EDGE,
-  navmeshEdge: 0xe6f1ff,
+  navmeshEdge: OUTLINE,
   start: START,
   goal: GOAL,
 };
@@ -405,11 +407,11 @@ async function boot() {
     const ea = edges.geometry.attributes.color;
     let o = 0, open = 0, total = 0, v = 0;
     for (let i = 0; i < poly.polygonCount; i++) {
-      const safe = (poly.mask[i] & poly.full) >>> 0 === poly.full, on = bit < 0 || ((poly.mask[i] >>> bit) & 1) === 1;
+      const on = bit < 0 || ((poly.mask[i] >>> bit) & 1) === 1;
       const tone = 1 + ((i * 7) % 3 - 1) * 0.12;       // facet shades, as in the logo
-      c.copy(on ? (safe ? COL.safe : COL.restricted) : COL.closed).multiplyScalar(on ? tone : 1);
+      c.copy(on ? COL.mesh : COL.closed).multiplyScalar(on ? tone : 1);
       total += area[i]; if (on) open += area[i];
-      for (let k = (poly.vertCount[i] - 2) * 3; k > 0; k--) { out[o++] = c.r; out[o++] = c.g; out[o++] = c.b; out[o++] = on ? (bit < 0 ? 0.6 : 0.78) : 0.22; }
+      for (let k = (poly.vertCount[i] - 2) * 3; k > 0; k--) { out[o++] = c.r; out[o++] = c.g; out[o++] = c.b; out[o++] = on ? (bit < 0 ? 0.72 : 0.8) : 0.22; }
       for (let k = poly.vertCount[i] * 2; k > 0; k--) ea.array[4 * v++ + 3] = on ? 1 : 0.18;
     }
     a.needsUpdate = true; ea.needsUpdate = true;
@@ -1556,8 +1558,10 @@ async function boot() {
   });
 
   bindToggle("toggle-mesh", () => S.env);
-  bindToggle("toggle-cells", () => S.cells.mesh, () => recolor(true));
-  bindToggle("toggle-polys", () => S.polyGraph ? S.polyGraph.group : null);
+  // voxels and the mesh made from them lie on top of each other, so one replaces the other
+  const swap = (id, other) => { if ($(id).checked && $(other).checked) { $(other).checked = false; $(other).dispatchEvent(new Event("change")); } };
+  bindToggle("toggle-cells", () => S.cells.mesh, () => { recolor(true); swap("toggle-cells", "toggle-polys"); });
+  bindToggle("toggle-polys", () => S.polyGraph ? S.polyGraph.group : null, () => swap("toggle-polys", "toggle-cells"));
   bindToggle("toggle-path", () => null, () => showAsaStage(S.asaStage));
   bindToggle("toggle-robot", () => S.robot);
   function applyToggles() {

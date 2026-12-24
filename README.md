@@ -120,8 +120,9 @@ from the import map in `index.html`, the fonts from Google Fonts.
 | `static/js/results.js`, `results-data.js` | the charts, with the numbers from the paper |
 | `static/js/main.js` | navigation state and menu |
 
-Logo, hero and buttons use the logo's colours. The figures use the paper's: green = every heading fits, amber = some
-headings fit, yellow = path, coral = robot.
+Logo, hero and buttons use the logo's colours. The figures use the paper's, and its rule: voxels are green (every
+heading fits) or orange (some fit), the mesh made from them is always blue, and a freshly rebuilt part of it is green.
+Paths are yellow, the robot is coral.
 
 ## Keep it anonymous
 

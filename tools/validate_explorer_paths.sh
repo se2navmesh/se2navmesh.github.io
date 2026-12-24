@@ -89,8 +89,8 @@ debug = json.loads(html.unescape(debug_match.group(1))) if debug_match and debug
 if "error" in debug:
     print(f"{scene} | ERROR: {debug['error']}", file=sys.stderr)
     raise SystemExit(1)
-if hint != "ASA path computed.":
-    print(f"{scene} | ERROR: {hint or 'missing planner hint'}", file=sys.stderr)
+if not debug.get("secondNodeRefs"):
+    print(f"{scene} | ERROR: no path: {hint or 'the page did not finish loading'}", file=sys.stderr)
     raise SystemExit(1)
 
 print(

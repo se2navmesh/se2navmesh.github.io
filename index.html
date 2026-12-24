@@ -92,12 +92,12 @@
 <section id="why">
   <div class="wrap">
     <h2>Draw a map, watch the mesh follow</h2>
-    <p class="intro">Drag the robot or the goal, turn them by their handles, and draw or erase walls. In <b class="key safe">green</b> areas every heading fits, in <b class="key some">amber</b> areas only some. Then switch to the classical NavMesh, which treats the robot as a circle.</p>
+    <p class="intro">Drag the robot or the goal, turn them by their handles, and draw or erase walls. The blue mesh covers every place where the robot fits in at least one heading. Switch to <b>Voxels</b> to see where every heading fits, in <b class="key safe">green</b>, and where only some do, in <b class="key some">orange</b>. The classical NavMesh treats the robot as a circle.</p>
 
     <div class="board">
       <div class="board-bar">
         <div class="seg" id="pg-mode" role="group" aria-label="Map type">
-          <button type="button" data-mode="se2" aria-pressed="true">SE(2) NavMesh</button><button type="button" data-mode="classic" aria-pressed="false">Classical NavMesh</button>
+          <button type="button" data-mode="voxels" aria-pressed="false">Voxels</button><button type="button" data-mode="se2" aria-pressed="true">SE(2) NavMesh</button><button type="button" data-mode="classic" aria-pressed="false">Classical NavMesh</button>
         </div>
         <div class="seg" id="pg-tools" role="group" aria-label="Tool">
           <button type="button" data-tool="move" aria-pressed="true">Move</button><button type="button" data-tool="wall" aria-pressed="false">Draw wall</button><button type="button" data-tool="erase" aria-pressed="false">Erase</button>
@@ -192,7 +192,7 @@
 
     <article class="step" id="method-layers">
       <div><h3><span>2</span>Link positions and headings</h3>
-      <p>A region is <b class="key safe">safe</b> if every heading fits and <b class="key some">restricted</b> if only some do. Regions are lifted into one layer per heading.</p>
+      <p>Each region stores which headings fit. Regions are then lifted into one layer per heading.</p>
       <p>Together the layers form one graph: a step inside a layer moves the robot, a step to the next layer turns it in place.</p></div>
       <div class="card">
         <div class="seg small" id="layers-stage" role="group" aria-label="Step"><button type="button" data-stage="0">Regions</button><button type="button" data-stage="1">Layers</button><button type="button" data-stage="2">Graph</button><button type="button" data-stage="3">Path</button></div>
@@ -281,12 +281,12 @@
           <div class="checks">
             <label><input id="toggle-mesh" type="checkbox" checked> Scene</label>
             <label><input id="toggle-polys" type="checkbox" checked> SE(2) NavMesh</label>
-            <label><input id="toggle-cells" type="checkbox"> Grid cells</label>
+            <label><input id="toggle-cells" type="checkbox"> Voxels</label>
             <label><input id="toggle-path" type="checkbox" checked> Path</label>
             <label><input id="toggle-robot" type="checkbox" checked> Robot</label>
           </div>
-          <ul class="legend"><li><i style="background:#74c476"></i>Safe: every heading fits</li><li><i style="background:#fec44f"></i>Restricted: some headings fit</li></ul>
-          <p class="fine"><span id="stat-cells">&ndash;</span> surface cells, <span id="stat-restricted">&ndash;</span> restricted. <button id="reset-view" class="link" type="button">Reset view</button></p>
+          <ul class="legend"><li><i style="background:#93bdd5"></i>SE(2) NavMesh</li><li><i style="background:#74c476"></i>Safe voxel: every heading fits</li><li><i style="background:#fec44f"></i>Restricted voxel: some headings fit</li></ul>
+          <p class="fine"><span id="stat-cells">&ndash;</span> voxels, <span id="stat-restricted">&ndash;</span> of them restricted. <button id="reset-view" class="link" type="button">Reset view</button></p>
         </div>
       </aside>
     </div>
