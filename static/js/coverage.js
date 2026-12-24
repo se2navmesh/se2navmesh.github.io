@@ -10,13 +10,21 @@ export const VIEWS = {  // azimuth and elevation that show most of the floor
   "00114": [-72, 47], "00403": [-60, 52], "00473": [-65, 50], "00654": [-75, 50], "00700": [-80, 48], "00797": [-60, 52],
 };
 
+/* A mesh can be shown on one side of a vertical cut only: uCut in device pixels, uKeep -1 left, 1 right, 0 all. */
+const side = (keep) => ({ uCut: { value: 0 }, uKeep: { value: keep } });
+const thinLine = (cut) => new THREE.ShaderMaterial({
+  transparent: true, uniforms: { uColor: { value: new THREE.Color(OUTLINE) }, ...cut },
+  vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "uniform vec3 uColor; uniform float uCut, uKeep; void main() { if ((gl_FragCoord.x - uCut) * uKeep < 0.0) discard; gl_FragColor = vec4(uColor, 0.16);\n#include <colorspace_fragment>\n}",
+});
+
 /* Flat polygon colours. Regions other than the largest one can be faded. */
-export function regionMaterial(safe, some, pale) {
+export function regionMaterial(safe, some, pale, cut = side(0)) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-    uniforms: { uSafe: { value: new THREE.Color(safe) }, uSome: { value: new THREE.Color(some) }, uPale: { value: new THREE.Color(pale) }, uFade: { value: 1 } },
+    uniforms: { uSafe: { value: new THREE.Color(safe) }, uSome: { value: new THREE.Color(some) }, uPale: { value: new THREE.Color(pale) }, uFade: { value: 1 }, ...cut },
     vertexShader: "attribute float rank, safe; varying float vR, vS; void main() { vR = rank; vS = safe; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "uniform vec3 uSafe, uSome, uPale; uniform float uFade; varying float vR, vS; void main() { vec3 c = mix(uSome, uSafe, step(0.5, vS)); if (vR > 0.5) c = mix(c, uPale, uFade); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}",
+    fragmentShader: "uniform vec3 uSafe, uSome, uPale; uniform float uFade, uCut, uKeep; varying float vR, vS; void main() { if ((gl_FragCoord.x - uCut) * uKeep < 0.0) discard; vec3 c = mix(uSome, uSafe, step(0.5, vS)); if (vR > 0.5) c = mix(c, uPale, uFade); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}",
   });
 }
 export function meshOf(D, name, material, line, lift) {
@@ -66,23 +74,20 @@ if (box) {
 function viewer() {
   const canvas = $("coverage-canvas"), note = $("coverage-loading"), cut = $("coverage-cut");
   const st = createStage(canvas, { background: 0xffffff, maxDistance: 90 });
-  const clay = clayMaterial({ side: THREE.FrontSide }), line = new THREE.LineBasicMaterial({ color: OUTLINE, transparent: true, opacity: 0.16 });
-  const ours = regionMaterial(AREA.ours.mid, "#5fb8ac", AREA.ours.pale), other = regionMaterial(AREA.classic.mid, AREA.classic.mid, AREA.classic.pale);
+  const clay = clayMaterial({ side: THREE.FrontSide }), left = side(-1), right = side(1), lineA = thinLine(left), lineB = thinLine(right);
+  const ours = regionMaterial(AREA.ours.mid, "#5fb8ac", AREA.ours.pale, left), other = regionMaterial(AREA.classic.mid, AREA.classic.mid, AREA.classic.pale, right);
   // the second view: the classical mesh, and under it the part that only the SE(2) NavMesh covers, which grows in
   const extra = regionMaterial(AREA.ours.mid, AREA.ours.mid, AREA.ours.pale), floor = new THREE.Color("#f1f2f4"), full = ["uSafe", "uSome", "uPale"].map((k) => [extra.uniforms[k].value, extra.uniforms[k].value.clone()]);
   let world = null, a = null, b = null, at = 0.5, turn = 0, added = false, grown = 0;
   const grow = (v) => { grown = v; for (const [c, end] of full) c.copy(floor).lerp(end, v); };
-  const dress = () => { if (!a) return; a.children[0].material = added ? extra : ours; b.position.z = added ? 0.09 : 0.05; };
-  st.frame = (dt) => { if (!added || !world || grown >= 1) return false; grow(still ? 1 : Math.min(1, grown + dt / 1.2)); return true; };
+  const dress = () => { left.uKeep.value = added ? 0 : -1; right.uKeep.value = added ? 0 : 1; if (!a) return; a.children[0].material = added ? extra : ours; b.position.z = added ? 0.09 : 0.05; };
+  // the divider sweeps slowly until somebody touches the figure
+  let idle = !still, sweep = 0; for (const e of ["pointerdown", "keydown", "click"]) box.parentElement.addEventListener(e, () => { idle = false; }, true);
+  st.frame = (dt) => { if (idle && !added && world) { sweep += dt; place(0.5 + 0.36 * Math.sin(sweep * 0.6)); return true; } if (!added || !world || grown >= 1) return false; grow(still ? 1 : Math.min(1, grown + dt / 1.2)); return true; };
   st.controls.addEventListener("start", () => cut.classList.add("quiet")); st.controls.addEventListener("end", () => cut.classList.remove("quiet"));
   st.draw = () => {
     if (!world) return;
-    if (added) { a.visible = b.visible = true; st.renderer.render(st.scene, st.camera); return; }
-    const { renderer, scene: sc, camera, width: w, height: h } = st, x = Math.round(w * at);
-    renderer.setScissorTest(true);
-    a.visible = true; b.visible = false; renderer.setScissor(0, 0, x, h); renderer.render(sc, camera);
-    a.visible = false; b.visible = true; renderer.setScissor(x, 0, w - x, h); renderer.render(sc, camera);
-    renderer.setScissorTest(false);
+    left.uCut.value = right.uCut.value = Math.round(canvas.width * at); st.renderer.render(st.scene, st.camera);
   };
   const place = (v) => { at = clamp(v, 0.02, 0.98); cut.style.left = at * 100 + "%"; cut.setAttribute("aria-valuenow", Math.round(at * 100)); st.invalidate(); };
   cut.addEventListener("pointerdown", (e) => { cut.setPointerCapture(e.pointerId); e.preventDefault(); cut.focus({ preventScroll: true }); });
@@ -97,7 +102,7 @@ function viewer() {
       try {
         const D = await loadPack("./static/regions/" + id + ".bin"); if (my !== turn) return;
         if (world) drop(world);
-        world = new THREE.Group(); a = meshOf(D, "se2", ours, line, 0.05); b = meshOf(D, "classic", other, line, 0.05);
+        world = new THREE.Group(); a = meshOf(D, "se2", ours, lineA, 0.05); b = meshOf(D, "classic", other, lineB, 0.05);
         world.add(scanOf(D, clay), a, b); st.scene.add(world); note.hidden = true; grow(0); dress();
         st.fit([a, b], ...VIEWS[id], 0.86);
       } catch (e) { if (my === turn) note.textContent = "This scan could not be loaded."; console.warn(e); }

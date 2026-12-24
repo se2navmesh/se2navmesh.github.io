@@ -16,7 +16,7 @@ export function createStage(canvas, { background = null, fov = 32, minDistance =
   canvas.addEventListener("pointerdown", () => { controls.enableZoom = true; });
   canvas.addEventListener("pointerleave", () => { controls.enableZoom = false; });
   const st = { THREE, renderer, scene, camera, controls, canvas, frame: null, draw: null, width: 1, height: 1, visible: false };
-  let need = true, raf = 0, last = 0;
+  let need = true, raf = 0, last = 0, sized = false, framing = null;   // framing: a view asked for before the size was known
   st.invalidate = () => { need = true; if (st.visible && !raf) raf = requestAnimationFrame(loop); };
   function loop(now) {
     raf = 0;
@@ -29,13 +29,16 @@ export function createStage(canvas, { background = null, fov = 32, minDistance =
   new ResizeObserver(() => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     st.width = w; st.height = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    sized = true; if (framing) { const f = framing; framing = null; f(); }
     if (st.resized) st.resized(w, h);
     st.invalidate();
   }).observe(canvas);
+  canvas.addEventListener("webglcontextrestored", () => setTimeout(st.invalidate, 0));   // the graphics driver was reset: draw again
   onScreen(canvas, (v) => { st.visible = v; last = 0; if (v) st.invalidate(); });
 
   /* Looks at a box from azimuth and elevation (degrees), so that it fills the frame. */
   st.look = (min, max, azim, elev, zoom = 1) => {
+    if (!sized) framing = () => st.look(min, max, azim, elev, zoom);
     const lo = new THREE.Vector3(...min), hi = new THREE.Vector3(...max), c = lo.clone().add(hi).multiplyScalar(0.5);
     const a = (azim * Math.PI) / 180, e = (elev * Math.PI) / 180, d = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e));
     const tv = Math.tan((camera.fov * Math.PI) / 360), th = tv * camera.aspect;
@@ -49,6 +52,7 @@ export function createStage(canvas, { background = null, fov = 32, minDistance =
   };
   /* Same, but fits the points of the given objects tightly and centres them in the frame. */
   st.fit = (objects, azim, elev, fill = 0.92) => {
+    if (!sized) framing = () => st.fit(objects, azim, elev, fill);
     const pts = [];
     for (const o of objects) { o.updateMatrixWorld(true); o.traverse((m) => { const p = m.geometry && m.geometry.attributes.position; if (!p) return; const k = Math.max(1, Math.floor(p.count / 2500)); for (let i = 0; i < p.count; i += k) pts.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); }); }
     if (!pts.length) return;

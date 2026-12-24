@@ -1,5 +1,5 @@
 /* The method, step by step: footprint masks, heading layers, and the three stages of ASA. */
-import { $, el, svgEl, choice, press, still, clamp, ease, onScreen } from "./ui.js";
+import { $, el, svgEl, choice, press, still, clamp, ease, onScreen, autoplay } from "./ui.js";
 import { footprintMask, L, W, CELL, SIZE, MID } from "./mask.js";
 import { isoView, tween, along } from "./iso.js";
 import { REGION, REGION_B, ACTIVE, FADED, OUTLINE, START, GOAL, PATH, EDGE, PULL, VERTEX, STAGE } from "./palette.js";
@@ -122,7 +122,7 @@ if (lay) {
   const set = choice($("layers-stage"), "stage", go2, 0);
   const table = $("layers-table"), head = el("tr"); head.append(el("th")); DEG.forEach((d) => head.append(el("th", "", d + "°"))); table.append(head);
   REG.forEach((r, i) => { const tr = el("tr"); tr.append(el("th", "", r.name)); DEG.forEach((d, l) => { const td = el("td"), b = el("button", "bit", ok[i][l]); b.type = "button"; const lab = () => { b.textContent = ok[i][l]; b.setAttribute("aria-pressed", String(!!ok[i][l])); b.setAttribute("aria-label", r.name + ", heading " + d + " degrees, " + (ok[i][l] ? "fits" : "does not fit")); }; lab(); b.addEventListener("click", () => { ok[i][l] = ok[i][l] ? 0 : 1; lab(); if (stage === 0) set("1"); else go2(stage); }); td.append(b); tr.append(td); }); table.append(tr); });
-  draw(); say();
+  draw(); say(); autoplay(lay.closest(".card"), 4, set, (k) => [2200, 2800, 3200, 7500][k]);
 }
 
 // ── 3. ASA ──────────────────────────────────────────────────────
@@ -180,6 +180,6 @@ if (asa) {
     const swap = legs !== to.legs; legs = to.legs; walk = 0; go(0, () => {}); if (swap && to.lift) a.path = 0;
     run(still ? 0 : 1100, (k) => { const e = ease(k); for (const q of ["lift", "rest", "pull", "num", "path"]) cur[q] = a[q] + (to[q] - a[q]) * e; draw(); }, () => { if (to.robot && !still) go(5200, (k) => { walk = Math.max(1e-3, k); draw(); }); });
   };
-  choice($("asa-steps"), "step", setStage); $("asa-prev").addEventListener("click", () => setStage(Math.max(0, stage - 1))); $("asa-next").addEventListener("click", () => setStage(Math.min(ST.length - 1, stage + 1)));
+  const toStep = choice($("asa-steps"), "step", setStage); autoplay(asa.closest(".card"), 6, toStep, (k) => [2200, 3400, 2800, 7000, 3400, 7500][k]); $("asa-prev").addEventListener("click", () => setStage(Math.max(0, stage - 1))); $("asa-next").addEventListener("click", () => setStage(Math.min(ST.length - 1, stage + 1)));
   setStage(0);
 }

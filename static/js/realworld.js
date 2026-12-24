@@ -9,8 +9,7 @@ const IMG = "./static/images/real/", VID = "./static/videos/";
 /* A part covers the seconds from..to of the clip. "speed" is recorded seconds per second of the clip. */
 const TABS = [
   { id: "garden", name: "Roof garden", clip: "garden", size: [1286, 530], cam: [0, 0, 560, 314], view: [560, 0, 726, 530], speed: 8, legend: true,
-    parts: [{ name: "Live mapping", from: 0, to: 71.2, marks: [[0, "The map starts empty and grows as the robot walks."], [126, "Along the railing. Only the tiles near the robot change."], [288, "Around the far end of the garden."], [432, "Back at the terrace: the loop closes on tiles built minutes ago."], [505, "Down the middle, until the mesh covers the whole garden."]] },
-      { name: "Finished map", fade: ["garden_real", "garden_mesh"], text: "Slide between the garden from above and the finished mesh." }] },
+    parts: [{ from: 0, to: 71.2, marks: [[0, "The map starts empty and grows as the robot walks."], [126, "Along the railing. Only the tiles near the robot change."], [288, "Around the far end of the garden."], [432, "Back at the terrace: the loop closes on tiles built minutes ago."], [505, "Down the middle, until the mesh covers the whole garden."]] }] },
   { id: "outdoor", name: "Outdoor stairs", clip: "outdoor", size: [960, 540], speed: 4, map: "outdoor_map", data: OUTDOOR, alt: "Outdoor stairs and platform with the mesh and the planned path.",
     parts: [{ from: 0, to: 53, route: 0, track: [[0, 0], [17, 0.135], [33, 0.19], [49, 0.278], [62, 0.303], [81, 0.352], [97, 0.425], [105, 0.452], [113, 0.472], [129, 0.517], [145, 0.583], [161, 0.655], [177, 0.757], [187, 0.822], [212, 0.99]],
       marks: [[0, "Heading for the first stairs."], [38, "Up the first flight."], [64, "The second flight, after a tight turn on the landing."], [88, "Up the third flight."], [104, "Around the wall."], [121, "The last flight, then along the building."], [158, "Out onto the platform."], [174, "Past tables and chairs to the goal."]] }] },
@@ -37,7 +36,7 @@ if (box) {
   const raw = (t) => (t - part.from) * tab.speed;                       // clip time -> seconds in the recording
   const look = (table, v, a, b) => { let i = 1; while (i < table.length - 1 && table[i][a] < v) i++; const p = table[i - 1], q = table[i]; return p[b] + (q[b] - p[b]) * clamp((v - p[a]) / (q[a] - p[a] || 1), 0, 1); };
   const say = (t) => { if (t !== said) { said = t; text.textContent = t; } };
-  const last = () => tab.parts.reduce((m, p) => Math.max(m, p.to || 0), 0);
+  const last = () => Math.max(...tab.parts.map((p) => p.to));
   const now = () => (goal != null ? goal : ready ? video.currentTime : (part && part.from) || 0);
   const label = () => { if (ready || !wish) badge.textContent = tab.speed > 1 ? tab.speed + "× faster" : "Real time"; play.textContent = wish ? "Pause" : now() >= last() - 0.05 ? "Again" : "Play"; };
 
@@ -74,8 +73,8 @@ if (box) {
 
   /* Everything that follows the time of the clip. */
   function show(t) {
-    if (!part || !part.to) return;
-    const clips = tab.parts.filter((p) => p.to), at = clips.find((p) => t < p.to - 1e-3) || clips[clips.length - 1];
+    if (!part) return;
+    const at = tab.parts.find((p) => t < p.to - 1e-3) || tab.parts[tab.parts.length - 1];
     if (at !== part) { part = at; setPart(tab.parts.indexOf(part), true); if (map) drawRoute(); }
     range.value = Math.round(t / last() * 1000);
     const s = Math.max(0, raw(t)), len = (part.to - part.from) * tab.speed; clock.textContent = mmss(Math.min(s, len)) + " / " + mmss(len);
@@ -125,19 +124,14 @@ if (box) {
     video.pause(); cancelAnimationFrame(raf); goal = null; ready = false; tab = TABS.find((t) => t.id === id); map = view = part = null; said = "";
     video.removeAttribute("src"); delete video.dataset.clip; video.poster = VID + tab.clip + ".webp"; video.load();
     seg.replaceChildren(); tab.parts.forEach((p, i) => { if (!p.name) return; const b = el("button", "", p.name); b.type = "button"; b.dataset.route = i; seg.append(b); }); seg.hidden = tab.parts.length < 2;
-    dots.replaceChildren(); tab.parts.forEach((p, i) => { if (p.to) p.marks.forEach(([s, t], k) => { const b = el("button"), at = p.from + s / tab.speed; b.type = "button"; b.dataset.key = i + "-" + k; b.setAttribute("aria-label", t); b.title = t; b.style.left = "calc(9px + (100% - 18px) * " + (at / last()).toFixed(4) + ")"; b.addEventListener("click", () => seek(at + 0.02)); dots.append(b); }); });
+    dots.replaceChildren(); tab.parts.forEach((p, i) => { p.marks.forEach(([s, t], k) => { const b = el("button"), at = p.from + s / tab.speed; b.type = "button"; b.dataset.key = i + "-" + k; b.setAttribute("aria-label", t); b.title = t; b.style.left = "calc(9px + (100% - 18px) * " + (at / last()).toFixed(4) + ")"; b.addEventListener("click", () => seek(at + 0.02)); dots.append(b); }); });
     pick(0);
   }
-  /* A part is a stretch of the clip, or a pair of pictures to slide between. */
+  /* A part is a stretch of the clip. */
   function pick(i) {
-    const p = tab.parts[i], same = part && part.to && p.to, clip = !!p.to;
-    if (same) { seek(p.from + 0.01); return; }
-    part = p; setPart(i, true); box.classList.toggle("solo", !clip); play.hidden = clock.hidden = dots.hidden = side.hidden = !clip; note.textContent = clip ? tab.note || "The surroundings are blurred on purpose." : "";
-    if (!clip) {
-      video.pause(); wish = false; cam.style.aspectRatio = "";
-      const over = el("div", "real-fade"), a = picture(p.fade[0], "The roof garden from above."), b = picture(p.fade[1], "The finished mesh of the roof garden."); over.append(a, b); cam.replaceChildren(over); range.value = 500; b.style.opacity = 0.5; p.top = b;
-      say(p.text); return;
-    }
+    const p = tab.parts[i];
+    if (part) { seek(p.from + 0.01); return; }
+    part = p; setPart(i, true); note.textContent = tab.note || "The surroundings are blurred on purpose.";
     const [W, H] = tab.size, [x, y, w, h] = tab.cam || [0, 0, W, H]; cam.style.aspectRatio = w + " / " + h;
     Object.assign(video.style, { width: W / w * 100 + "%", height: H / h * 100 + "%", left: -x / w * 100 + "%", top: -y / h * 100 + "%" }); cam.replaceChildren(video, badge);
     if (tab.map) buildMap(); else {
@@ -152,11 +146,11 @@ if (box) {
   const setPart = choice(seg, "route", (v) => pick(Number(v)));
   play.addEventListener("click", () => (wish ? halt() : go()));
   let held = null;
-  range.addEventListener("input", () => { if (part.fade) { part.top.style.opacity = range.value / 1000; return; } if (held == null) { held = wish; video.pause(); } seek(range.value / 1000 * last()); });
-  range.addEventListener("change", () => { const again = held; held = null; if (part.to) resume(again); });
+  range.addEventListener("input", () => { if (held == null) { held = wish; video.pause(); } seek(range.value / 1000 * last()); });
+  range.addEventListener("change", () => { const again = held; held = null; resume(again); });
   chips(tabs, "tab", TABS.map((t) => [t.id, t.name])); choice(tabs, "tab", open, TABS[0].id);
   tabs.addEventListener("pointerover", (e) => { const b = e.target.closest("[data-tab]"); if (b && seen) fetchClip(TABS.find((t) => t.id === b.dataset.tab).clip); });
   open(TABS[0].id);
   let begun = false;
-  onScreen(box, (on) => { seen = on; if (!on) { video.pause(); return; } if (wish || (!begun && !still && part.to)) go(); begun = true; }, 0.25);
+  onScreen(box, (on) => { seen = on; if (!on) { video.pause(); return; } if (wish || (!begun && !still)) go(); begun = true; }, 0.25);
 }

@@ -55,3 +55,12 @@ export function near(node, start, margin = "500px") {
 export function onScreen(node, on, threshold = 0) {
   new IntersectionObserver((es) => on(es[es.length - 1].isIntersecting), { threshold }).observe(node);
 }
+
+/* Goes through the n steps of a figure by itself while it is on screen, until somebody touches it. */
+export function autoplay(card, n, go, wait) {
+  if (still) return;
+  let k = 0, on = false, over = false, timer = 0;
+  const next = () => { timer = setTimeout(() => { if (!on || over) return; k = (k + 1) % n; go(k); next(); }, wait(k)); };
+  onScreen(card, (v) => { on = v; clearTimeout(timer); if (v && !over) next(); }, 0.5);
+  for (const e of ["pointerdown", "keydown", "click"]) card.addEventListener(e, () => { over = true; clearTimeout(timer); }, true);
+}

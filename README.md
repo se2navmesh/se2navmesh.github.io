@@ -38,18 +38,17 @@ Every figure of the page is interactive; there are no static result images. One 
 | Module | Figure | Data |
 |---|---|---|
 | `realworld.js` | real robot runs: recording and map in step | `realworld-data.js`, `static/videos/`, `static/images/real/` |
-| `pipeline.js` | the steps from geometry to path | computed in the browser |
+| `pipeline.js`, `drive.js` | the steps from geometry to path; live mapping with a joystick, then planning | computed in the browser |
 | `method.js` | footprint mask, heading layers, planner stages | computed in the browser (`mask.js`, `iso.js`) |
-| `replay.js` | local updates during a recorded walk | `static/replay/` |
 | `coverage.js` | SE(2) and classical NavMesh on six scans, with a divider or on top of each other | `static/regions/`, `results-data.js` |
 | `tasks.js` | planner race, success and SPC curves | `static/data/tasks.json`, `static/regions/` |
 | `results.js` | refinement, random tasks, update time | `results-data.js` |
 
 `palette.js` holds the colours of all figures, the same as in the paper; change them there. `stage3d.js` (3D view),
 `ui.js` (tooltip, buttons, tables) and `pack.js` (binary files) are shared. The binary files
-are built by `tools/make_regions.py`, `make_walk.py`, `make_surface.py` and `make_tasks.py`; each starts with its usage.
-Open the page with `?debug` to set the time of the replay, the race and the pipeline from the console
-(`__replay`, `__race`, `__pipe`).
+are built by `tools/make_regions.py` and `make_tasks.py`; each starts with its usage.
+Open the page with `?debug` to set the time of the race and to read the state of the pipeline from the console
+(`__race`, `__pipe`).
 
 The clips in `static/videos/` have no sound and no recording data. The picture follows the robot; everything away from
 it is blurred and labels are covered. Never add an original recording. `garden.mp4` and `tables.mp4` hold two views side by side, so both stay in

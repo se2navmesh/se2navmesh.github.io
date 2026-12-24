@@ -26,7 +26,6 @@
   <script type="module" src="./static/js/playground.js"></script>
   <script type="module" src="./static/js/pipeline.js"></script>
   <script type="module" src="./static/js/method.js"></script>
-  <script type="module" src="./static/js/replay.js"></script>
   <script type="module" src="./static/js/realworld.js"></script>
   <script type="module" src="./static/js/coverage.js"></script>
   <script type="module" src="./static/js/tasks.js"></script>
@@ -160,15 +159,17 @@
 <section id="method">
   <div class="wrap">
     <h2>How it works</h2>
-    <p class="intro">Geometry goes in, from a finished map or from a live point cloud. A polygon mesh with a set of open headings per polygon comes out, and the planner searches it.</p>
+    <p class="intro">Geometry goes in, from a finished map or live from the camera while a person steers the robot. A polygon mesh with a set of open headings per polygon comes out. Once the place is mapped, the planner searches the mesh.</p>
     <div class="card pipe">
       <div class="pipe-top">
-        <div class="seg" id="pipe-mode" role="group" aria-label="Input"><button type="button" data-mode="offline">Finished map</button><button type="button" data-mode="online">Live walk</button></div>
+        <div class="seg" id="pipe-mode" role="group" aria-label="Input"><button type="button" data-mode="offline">Finished map</button><button type="button" data-mode="online">Live mapping</button></div>
         <ol id="pipe-steps" class="pipe-steps" aria-label="Pipeline step">
           <li><button type="button" data-step="0" id="pipe-first">Triangle map</button></li><li><button type="button" data-step="1">Voxels</button></li><li><button type="button" data-step="2">Walkable</button></li><li><button type="button" data-step="3">Headings</button></li><li><button type="button" data-step="4">Polygons</button></li><li><button type="button" data-step="5">Path</button></li>
         </ol>
       </div>
-      <div class="fig3d tall"><canvas id="pipe-canvas" aria-label="A small scene with a wall, a doorway, a beam and steps, shown at each step of the pipeline. Drag to turn."></canvas></div>
+      <div class="pipe-stage"><div class="fig3d tall"><canvas id="pipe-canvas" aria-label="A small scene with a wall, a doorway, a beam and steps, shown at each step of the pipeline. Drag to turn."></canvas></div>
+        <div id="pipe-stick" class="stick" hidden><div id="pipe-pad" class="stick-pad" tabindex="0" role="group" aria-label="Joystick: drag it, or use the arrow keys, to steer the robot"><i></i></div><p><b id="pipe-hand"></b><span id="pipe-mapped"></span></p></div>
+      </div>
       <p id="pipe-note" class="note" role="status"></p>
     </div>
 
@@ -202,27 +203,8 @@
       </div>
     </article>
 
-    <article class="step stack" id="method-online">
-      <div><h3><span>3</span>Update only what changed</h3>
-      <p>During a walk, new points change a small part of the reconstruction. Tiles are split vertically into slabs, and only the slabs inside a window around the change are rebuilt and merged back into the mesh.</p></div>
-      <div class="card flush" id="replay">
-        <div class="fig3d walk"><canvas id="replay-canvas" aria-label="3D replay of the mesh growing during a recorded walk. Drag to turn."></canvas>
-          <ul class="legend float"><li><i style="background:#5fa03c"></i>Just rebuilt</li><li><i style="background:#93bdd5"></i>Kept as it was</li><li><i class="line path"></i>Robot's track</li></ul>
-          <p id="replay-read" class="readout">Loading the recorded walk…</p>
-        </div>
-        <div class="transport">
-          <button id="replay-play" type="button" class="btn small primary">Play</button>
-          <div class="scrub"><svg id="replay-bars" aria-hidden="true"></svg><input id="replay-time" type="range" min="0" max="1000" value="0" aria-label="Time into the walk"></div>
-          <button id="replay-rate" type="button" class="btn small" aria-label="Playback speed">6×</button>
-          <button id="replay-follow" type="button" class="btn small" aria-pressed="false">Follow robot</button>
-          <button id="replay-map" type="button" class="btn small" aria-pressed="true">Whole map</button>
-        </div>
-      </div>
-      <p class="fine">A recorded walk of the real robot, about 150 m in six minutes, run again through the online method. The bars show how many tiles were rebuilt. It is not the garden run shown above.</p>
-    </article>
-
     <article class="step" id="method-asa">
-      <div><h3><span>4</span>Search, straighten, turn</h3>
+      <div><h3><span>3</span>Search, straighten, turn</h3>
       <p><b>A*</b> finds a path over polygon edges and headings. <b>String pulling</b> straightens it inside the polygon corridor. A second <b>A*</b> picks the headings again for the straight path.</p>
       <p><a href="#refinement">The results</a> show how much each stage changes the path.</p></div>
       <div class="card">
@@ -375,7 +357,7 @@
     </div>
 
     <h3>Local updates keep up as the map grows</h3>
-    <p class="intro">The garden walk shown above, 585 s long. Rebuilding the whole mesh misses the 4 Hz budget after about 100 s. Local updates average 83 ms and peak at 237&nbsp;ms.</p>
+    <p class="intro">The garden walk shown above, 585 s long. Rebuilding the whole mesh misses the 4 Hz budget after about 100 s. Local updates rebuild only the parts around a change: they average 83 ms and peak at 237&nbsp;ms.</p>
     <div class="chart">
       <div class="chart-head"><ul class="legend"><li><b>Global rebuild</b></li><li><i style="background:#3182bd"></i>Mesh construction</li><li><i style="background:#9ecae1"></i>Geometry loading</li></ul><ul class="legend"><li><b>Local update</b></li><li><i style="background:#5fa03c"></i>Mesh construction</li><li><i style="background:#bfe0a8"></i>Geometry loading</li></ul><button type="button" class="btn small" id="time-replay">Replay</button></div>
       <div id="time-chart" class="plot"></div>

@@ -1,7 +1,7 @@
 /* Low-poly quadruped from the SE(2) NavMesh logo, shared by the hero scene and
  * the 3D explorer. Frame: x forward, y left, z up, origin on the ground. */
 import * as THREE from "three";
-import { planFeet } from "./steps.js";
+import { planFeet, freeFeet } from "./steps.js";
 
 /* Flat three-tone shading by world-space normal: one colour for faces that look
  * up, one for faces along world x, one for faces along world y. */
@@ -144,17 +144,25 @@ export function createQuadruped({ length = 0.93, width = 0.53, height = 0.89, ou
 /* Walks the quadruped along a known path with fixed footholds, see steps.js.
  * Returns walk(g), which places the robot at gait distance g. */
 export function planSteps(quad, { total, frame, ground }) {
-  const { root, legs, size } = quad;
+  const { legs, size } = quad;
   const at = planFeet({ legs, length: size.length, lift: size.height * 0.12, total, frame, ground });
-  return function walk(g) {
-    const { body: f, feet } = at(g), c = Math.cos(f.yaw), s = Math.sin(f.yaw);
-    root.position.set(f.x, f.y, f.z); root.rotation.set(0, 0, f.yaw);
-    let base = 0;
-    feet.forEach((p, i) => {
-      const l = legs[i], dx = p.x - f.x, dy = p.y - f.y;
-      l.fx = dx * c + dy * s; l.fy = dy * c - dx * s; l.fz = p.z - f.z + p.air; l.air = p.air;
-      base += (p.z - f.z) / 4;
-    });
-    quad.pose(base, f.slope);
-  };
+  return (g) => { const { body, feet } = at(g); placeRobot(quad, body, feet); };
+}
+
+/* Puts the body at f = { x, y, z, yaw, slope } and bends the legs to feet given in the world. */
+export function placeRobot(quad, f, feet) {
+  const { root, legs } = quad, c = Math.cos(f.yaw), s = Math.sin(f.yaw); let base = 0;
+  root.position.set(f.x, f.y, f.z); root.rotation.set(0, 0, f.yaw);
+  feet.forEach((p, i) => {
+    const l = legs[i], dx = p.x - f.x, dy = p.y - f.y;
+    l.fx = dx * c + dy * s; l.fy = dy * c - dx * s; l.fz = p.z - f.z + p.air; l.air = p.air;
+    base += (p.z - f.z) / 4;
+  });
+  quad.pose(base, f.slope);
+}
+
+/* The same robot, steered live: reset(pose) stands it up, step(dt, pose) walks. */
+export function liveSteps(quad, ground) {
+  const feet = freeFeet({ legs: quad.legs, length: quad.size.length, lift: quad.size.height * 0.12, ground });
+  return { reset: (f) => placeRobot(quad, f, feet.reset(f)), step: (dt, f) => placeRobot(quad, f, feet.step(dt, f)) };
 }
