@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SE(2) Explorer: preview harness</title>
+  <!-- base = site root, so ./static/... resolves when served from /tools/ -->
+  <base href="../">
+  <link rel="stylesheet" href="./static/css/site.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>#explorer { padding: 0; } #explorer .wrap > :not(.viewer) { display: none; }</style>
+</head>
+<body>
+<!--
+  Explorer-only page for single-scene tests and screenshots:
+    /tools/preview_harness.html?scene=00473
+  The markup is taken from #explorer in index.html, so the two cannot drift apart.
+  Every plan is written as JSON to #plan-debug-json.
+-->
+<pre id="plan-debug-json" hidden></pre>
+<script type="module">
+  const page = new DOMParser().parseFromString(await (await fetch("./index.html")).text(), "text/html");
+  document.body.prepend(document.importNode(page.querySelector("#explorer"), true));
+  await import(new URL("./static/js/explorer.js", document.baseURI));
+</script>
+</body>
+</html>

@@ -1,2 +1,408 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Test</title></head><body>Test</body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>SE(2) Navigation Mesh</title>
+  <meta name="description" content="SE(2) Navigation Mesh: a polygonal map that stores which headings fit at every position, for global navigation of non-circular ground robots.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="./static/brand/se2navmesh-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./static/brand/se2navmesh-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/site.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="./static/js/main.js"></script>
+  <script type="module" src="./static/js/hero.js"></script>
+  <script type="module" src="./static/js/playground.js"></script>
+  <script type="module" src="./static/js/pipeline.js"></script>
+  <script type="module" src="./static/js/method.js"></script>
+  <script type="module" src="./static/js/replay.js"></script>
+  <script type="module" src="./static/js/realworld.js"></script>
+  <script type="module" src="./static/js/coverage.js"></script>
+  <script type="module" src="./static/js/tasks.js"></script>
+  <script type="module" src="./static/js/results.js"></script>
+  <script type="module" src="./static/js/explorer.js"></script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="nav-logo" href="#top"><img src="./static/brand/se2navmesh-name-icon.svg" alt="SE(2) NavMesh" width="1313" height="320"></a>
+    <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+    <nav id="nav-links" class="nav-links" aria-label="Sections">
+      <a href="#abstract">Abstract</a>
+      <a href="#why">Try it</a>
+      <a href="#videos">Video</a>
+      <a href="#method">Method</a>
+      <a href="#explorer">3D explorer</a>
+      <a href="#results">Results</a>
+      <a href="#citation">Cite</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <h1>SE(2) Navigation Mesh</h1>
+      <p class="lede">A map that knows which way the robot has to face.</p>
+      <p>Legged and other non-circular robots fit through a doorway in some headings and not in others. SE(2) NavMesh stores the headings that fit at every position, across stairs, narrow passages and overhangs, and plans on them.</p>
+      <p class="byline">Anonymous Authors &middot; Anonymous Submission</p>
+      <div class="actions">
+        <a class="btn primary" href="#why">Draw a map and try it</a>
+        <a class="btn" href="./static/SE2_anonymous.pdf">Paper</a>
+        <a class="btn" href="#videos">Video</a>
+        <span class="btn off">Code (soon)</span>
+      </div>
+    </div>
+    <div class="hero-art" id="hero-scene">
+      <img src="./static/brand/se2navmesh-figure.svg" width="1000" height="807" alt="Two quadruped robots walk along a planned path on a blue navigation mesh, through a narrow corridor, up stairs and a ramp, and under an overhanging beam.">
+      <canvas aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <div class="wrap facts">
+    <div><strong>+80%</strong><span>traversable area on average, compared with a classical NavMesh</span></div>
+    <div><strong>40</strong><span>headings checked at every position</span></div>
+    <div><strong>83 ms</strong><span>average online update, for a 4 Hz target</span></div>
+    <div><strong>13%</strong><span>lower traversal cost after path refinement</span></div>
+  </div>
+</section>
+
+<section id="abstract" class="band">
+  <div class="wrap narrow">
+    <h2>Abstract</h2>
+    <p>Global navigation for ground robots in complex multi-level environments requires representations that accurately capture traversable regions while enabling efficient path planning. Current approaches present key limitations: Point clouds and volumetric occupancy maps lack explicit surface structure for traversability estimation, whereas direct pathfinding on dense triangle meshes is computationally prohibitive. Navigation meshes mitigate these challenges through polygonal abstraction of the underlying mesh, but assume yaw-invariant traversability, rendering them unsuitable for non-circular robots in constrained spaces.</p>
+    <p>We propose <b>SE(2) Navigation Mesh (SE(2) NavMesh)</b>, a polygonal representation of traversable regions that encodes yaw-dependent traversability. Our method evaluates traversability using footprint masks and constructs a graph over yaw-specific layers with explicit translational and rotational connectivity. We also present an online method that incrementally updates the SE(2) NavMesh from streaming point clouds during concurrent geometry reconstruction. For pathfinding, we employ an <b>A*&ndash;String Pulling&ndash;A* (ASA)</b> procedure that exploits the polygonal geometry and feasible yaw channels of SE(2) NavMesh to refine an initial A* solution.</p>
+    <p>In simulation, the SE(2) NavMesh captures on average 80% more traversable area than classical NavMeshes and supports efficient graph search in constrained environments. Path refinement reduces geometric path length and traversal cost by 6.2% and 13% on average, respectively. Extensive real-world experiments on a physical robot validate real-time online generation and successful navigation across multiple environments.</p>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <h2>Draw a map, watch the mesh follow</h2>
+    <p class="intro">Drag the robot or the goal, turn them by their handles, and draw or erase walls. In <b class="key safe">green</b> areas every heading fits, in <b class="key some">amber</b> areas only some. Then switch to the classical NavMesh, which treats the robot as a circle.</p>
+
+    <div class="board">
+      <div class="board-bar">
+        <div class="seg" id="pg-mode" role="group" aria-label="Map type">
+          <button type="button" data-mode="se2" aria-pressed="true">SE(2) NavMesh</button><button type="button" data-mode="classic" aria-pressed="false">Classical NavMesh</button>
+        </div>
+        <div class="seg" id="pg-tools" role="group" aria-label="Tool">
+          <button type="button" data-tool="move" aria-pressed="true">Move</button><button type="button" data-tool="wall" aria-pressed="false">Draw wall</button><button type="button" data-tool="erase" aria-pressed="false">Erase</button>
+        </div>
+        <div class="seg" id="pg-presets" role="group" aria-label="Example map">
+          <button type="button" data-preset="doorway" aria-pressed="true">Doorway</button><button type="button" data-preset="corridor" aria-pressed="false">Corridor</button><button type="button" data-preset="clutter" aria-pressed="false">Clutter</button>
+        </div>
+      </div>
+      <div class="board-main">
+        <canvas id="pg-canvas" tabindex="0" aria-label="Map of 9.6 by 6 meters. Arrow keys move the robot, square brackets turn it."></canvas>
+        <div class="board-side">
+          <p id="pg-status" class="pg-status" role="status"></p>
+          <div class="board-buttons"><button type="button" class="btn small primary" id="pg-play">Walk</button><button type="button" class="btn small" id="pg-reset">Reset</button></div>
+          <div class="dial">
+            <svg id="pg-dial" viewBox="-50 -50 100 100" aria-hidden="true">
+              <g id="pg-needle"><rect x="-17" y="-9.7" width="34" height="19.4" rx="4" fill="#ff7a5c"/><rect x="11" y="-5.5" width="3.6" height="11" rx="1.6" fill="#101a4a"/><path d="M20 -4L27 0L20 4Z" fill="#101a4a"/></g>
+            </svg>
+            <p><strong><span id="pg-dial-n">0</span> of 40</strong> headings fit <span id="pg-dial-where">at the robot</span><br><span id="pg-dial-kind" class="kind">Safe</span></p>
+          </div>
+          <div class="stages" id="pg-stages" role="group" aria-label="Planning stage to show">
+            <p>Travel time after each planning stage</p>
+            <button type="button" data-stage="0"><span>1. First A*</span><span class="track"><i></i></span><output></output></button>
+            <button type="button" data-stage="1"><span>2. Straightened</span><span class="track"><i></i></span><output></output></button>
+            <button type="button" data-stage="2"><span>3. Refined</span><span class="track"><i></i></span><output></output></button>
+          </div>
+          <p id="pg-tiles" class="fine"></p>
+        </div>
+      </div>
+    </div>
+    <p class="fine">A 2D illustration that runs in your browser, with the footprint (0.93 &times; 0.53 m), 40 headings and speed limits from the paper. The results below come from the full 3D system.</p>
+  </div>
+</section>
+
+<section id="videos" class="band">
+  <div class="wrap">
+    <h2>On the robot</h2>
+    <p class="intro">First the robot is steered through a place and builds the mesh on board, live from its own camera. Then it finds its way on that mesh.</p>
+    <h3 class="sub">Follow the robot</h3>
+    <p class="intro">The recording on one side, the robot's map on the other. Drag the slider, or the robot along its path, and both move together.</p>
+    <div id="real-tabs" class="scene-tabs" role="group" aria-label="Real-world run"></div>
+    <div id="real" class="real card">
+      <div class="real-left">
+        <div id="real-cam" class="real-cam"></div>
+        <p id="real-text" class="real-text" aria-live="polite"></p>
+        <p id="real-note" class="fine"></p>
+      </div>
+      <div id="real-side" class="real-side"></div>
+      <div id="real-bar" class="real-bar">
+        <div class="seg small" id="real-routes" role="group" aria-label="Part of the run"></div>
+        <div id="real-run" class="real-run">
+          <button id="real-play" type="button" class="btn small primary">Play</button>
+          <div class="real-scrub"><div id="real-dots" class="real-dots"></div><input id="real-time" type="range" min="0" max="1000" value="0" aria-label="Time in the run"></div>
+          <output id="real-clock" class="real-clock"></output>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="intro">Geometry goes in, from a finished map or from a live point cloud. A polygon mesh with a set of open headings per polygon comes out, and the planner searches it.</p>
+    <div class="card pipe">
+      <div class="pipe-top">
+        <div class="seg" id="pipe-mode" role="group" aria-label="Input"><button type="button" data-mode="offline">Finished map</button><button type="button" data-mode="online">Live walk</button></div>
+        <ol id="pipe-steps" class="pipe-steps" aria-label="Pipeline step">
+          <li><button type="button" data-step="0" id="pipe-first">Triangle map</button></li><li><button type="button" data-step="1">Voxels</button></li><li><button type="button" data-step="2">Walkable</button></li><li><button type="button" data-step="3">Headings</button></li><li><button type="button" data-step="4">Polygons</button></li><li><button type="button" data-step="5">Path</button></li>
+        </ol>
+      </div>
+      <div class="fig3d tall"><canvas id="pipe-canvas" aria-label="A small scene with a wall, a doorway, a beam and steps, shown at each step of the pipeline. Drag to turn."></canvas></div>
+      <p id="pipe-note" class="note" role="status"></p>
+    </div>
+
+    <article class="step" id="method-footprint">
+      <div><h3><span>1</span>Check every heading</h3>
+      <p>The robot is a box, not a cylinder. We split the full turn into 40 headings and test each one with a <b>footprint mask</b>, the cells the robot covers at that heading.</p>
+      <p>Each mask is swept over a small heading interval. If two neighboring headings are open, turning between them on the spot is safe too.</p></div>
+      <div class="card mask">
+        <svg id="mask-svg" role="slider" tabindex="0" aria-label="Heading of the robot" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"></svg>
+        <div class="side">
+          <p class="lab-line">Split the turn into steps of</p>
+          <div class="seg small" id="mask-step" role="group" aria-label="Heading interval"><button type="button" data-step="9">9°</button><button type="button" data-step="36">36°</button><button type="button" data-step="90">90°</button><button type="button" data-step="0">Single</button></div>
+          <p class="lab-line">Obstacles</p>
+          <div class="seg small" id="mask-preset" role="group" aria-label="Obstacles"><button type="button" data-preset="door">Doorway</button><button type="button" data-preset="corner">Corner</button><button type="button" data-preset="clear">None</button></div>
+          <dl class="mini"><div><dt>Cells covered</dt><dd id="mask-count"></dd></div><div><dt>Headings that fit</dt><dd id="mask-open"></dd></div><div><dt>This place is</dt><dd><span id="mask-kind" class="kind"></span></dd></div></dl>
+          <p id="mask-note" class="fine"></p>
+          <p class="fine">Drag to turn the robot. Click cells to add or remove obstacles.</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="method-layers">
+      <div><h3><span>2</span>Link positions and headings</h3>
+      <p>A region is <b class="key safe">safe</b> if every heading fits and <b class="key some">restricted</b> if only some do. Regions are lifted into one layer per heading.</p>
+      <p>Together the layers form one graph: a step inside a layer moves the robot, a step to the next layer turns it in place.</p></div>
+      <div class="card">
+        <div class="seg small" id="layers-stage" role="group" aria-label="Step"><button type="button" data-stage="0">Regions</button><button type="button" data-stage="1">Layers</button><button type="button" data-stage="2">Graph</button><button type="button" data-stage="3">Path</button></div>
+        <svg id="layers-svg" class="iso" role="img" aria-label="Two rooms and a doorway, lifted into one layer per heading and joined to a graph."></svg>
+        <p id="layers-note" class="note" role="status"></p>
+        <div class="bits"><table id="layers-table" aria-label="Headings that fit in each region"></table><p class="fine">1 means the heading fits. Click a number to change it. Drag the drawing to turn it.</p></div>
+      </div>
+    </article>
+
+    <article class="step stack" id="method-online">
+      <div><h3><span>3</span>Update only what changed</h3>
+      <p>During a walk, new points change a small part of the reconstruction. Tiles are split vertically into slabs, and only the slabs inside a window around the change are rebuilt and merged back into the mesh.</p></div>
+      <div class="card flush" id="replay">
+        <div class="fig3d walk"><canvas id="replay-canvas" aria-label="3D replay of the mesh growing during a recorded walk. Drag to turn."></canvas>
+          <ul class="legend float"><li><i style="background:#5fa03c"></i>Just rebuilt</li><li><i style="background:#93bdd5"></i>Kept as it was</li><li><i class="line path"></i>Robot's track</li></ul>
+          <p id="replay-read" class="readout">Loading the recorded walk…</p>
+        </div>
+        <div class="transport">
+          <button id="replay-play" type="button" class="btn small primary">Play</button>
+          <div class="scrub"><svg id="replay-bars" aria-hidden="true"></svg><input id="replay-time" type="range" min="0" max="1000" value="0" aria-label="Time into the walk"></div>
+          <button id="replay-rate" type="button" class="btn small" aria-label="Playback speed">6×</button>
+          <button id="replay-follow" type="button" class="btn small" aria-pressed="false">Follow robot</button>
+          <button id="replay-map" type="button" class="btn small" aria-pressed="true">Whole map</button>
+        </div>
+      </div>
+      <p class="fine">A recorded walk of the real robot, about 150 m in six minutes, run again through the online method. The bars show how many tiles were rebuilt. It is not the garden run shown above.</p>
+    </article>
+
+    <article class="step" id="method-asa">
+      <div><h3><span>4</span>Search, straighten, turn</h3>
+      <p><b>A*</b> finds a path over polygon edges and headings. <b>String pulling</b> straightens it inside the polygon corridor. A second <b>A*</b> picks the headings again for the straight path.</p>
+      <p><a href="#refinement">The results</a> show how much each stage changes the path.</p></div>
+      <div class="card">
+        <ol id="asa-steps" class="pipe-steps small" aria-label="Planning step"><li><button type="button" data-step="0">Task</button></li><li><button type="button" data-step="1">First A*</button></li><li><button type="button" data-step="2">Corridor</button></li><li><button type="button" data-step="3">Pull tight</button></li><li><button type="button" data-step="4">Second A*</button></li><li><button type="button" data-step="5">Final path</button></li></ol>
+        <svg id="asa-svg" class="iso" role="img" aria-label="The planning stages on a mesh of seven regions and three heading layers."></svg>
+        <p id="asa-note" class="note" role="status"></p>
+        <div class="nextprev"><button type="button" class="btn small" id="asa-prev">Back</button><button type="button" class="btn small primary" id="asa-next">Next</button></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="explorer" class="night">
+  <div class="wrap wider">
+    <div class="night-head">
+      <div>
+        <h2>Explore the real mesh in 3D</h2>
+        <p class="intro">Six scanned indoor scenes with their exported SE(2) NavMesh. Set a start and a goal and the planner runs on the polygons in your browser.</p>
+      </div>
+    </div>
+    <div id="scene-chips" class="scene-chips" role="group" aria-label="Scene"></div>
+    <div class="viewer">
+      <div class="viewer-stage">
+        <canvas id="viewer" aria-label="Interactive SE(2) NavMesh explorer"></canvas>
+        <div id="viewer-loading" class="viewer-loading">Loading 3D scene…</div>
+        <button id="viewer-gate" class="viewer-gate" type="button" hidden><span>Tap to explore</span></button>
+        <div class="viewer-play">
+          <button id="play" class="btn small primary" type="button">Walk</button>
+          <input id="route" type="range" min="0" max="1000" value="0" step="1" aria-label="Robot position along the path">
+          <button id="play-rate" class="btn small" type="button" aria-label="Playback speed">2×</button>
+          <button id="follow" class="btn small" type="button" aria-pressed="false">Follow robot</button>
+        </div>
+      </div>
+      <aside class="viewer-panel">
+        <select id="scene-select" class="sr" aria-label="Scene" tabindex="-1"></select>
+        <div class="group">
+          <h3>Where to go</h3>
+          <div class="row"><button id="pose-tool-start" class="btn small" type="button">Set Start</button><button id="pose-tool-goal" class="btn small" type="button">Set Goal</button><button id="random-query" class="btn small" type="button">Random</button><button id="reset-query" class="btn small" type="button">Reset</button></div>
+          <p id="query-hint" class="fine" role="status"></p>
+        </div>
+        <div class="group">
+          <h3>Heading lens</h3>
+          <div class="seg" id="lens-mode" role="group" aria-label="Heading lens"><button type="button" data-lens="off" aria-pressed="true">Off</button><button type="button" data-lens="robot" aria-pressed="false">Robot's heading</button><button type="button" data-lens="fixed" aria-pressed="false">Choose</button></div>
+          <input id="lens-yaw" hidden type="range" min="0" max="19" value="0" step="1" aria-label="Heading for the lens, 9 degree steps">
+          <p id="lens-note" class="fine">Turn it on to see which polygons are open at one heading.</p>
+        </div>
+        <div class="group">
+          <h3>Planning stage</h3>
+          <div id="asa-stage-controls" class="stage-tabs" role="group" aria-label="Planning stage"><button type="button" data-asa-stage="0"><i style="background:#9ecae1"></i>First A*</button><button type="button" data-asa-stage="1"><i style="background:#cf5a7e"></i>Straightened</button><button type="button" data-asa-stage="2"><i style="background:#ffe500"></i>Refined</button></div>
+          <p id="asa-caption" class="fine"></p>
+          <div id="asa-stats" class="stats" hidden></div>
+          <dl class="stats"><div><dt>Path length</dt><dd id="stat-len">&ndash;</dd></div><div><dt>Motion</dt><dd id="stat-cost">&ndash;</dd></div></dl>
+        </div>
+        <div class="group">
+          <h3>Show</h3>
+          <div class="checks">
+            <label><input id="toggle-mesh" type="checkbox" checked> Scene</label>
+            <label><input id="toggle-polys" type="checkbox" checked> SE(2) NavMesh</label>
+            <label><input id="toggle-cells" type="checkbox"> Grid cells</label>
+            <label><input id="toggle-path" type="checkbox" checked> Path</label>
+            <label><input id="toggle-robot" type="checkbox" checked> Robot</label>
+          </div>
+          <ul class="legend"><li><i style="background:#74c476"></i>Safe: every heading fits</li><li><i style="background:#fec44f"></i>Restricted: some headings fit</li></ul>
+          <p class="fine"><span id="stat-cells">&ndash;</span> surface cells, <span id="stat-restricted">&ndash;</span> restricted. <button id="reset-view" class="link" type="button">Reset view</button></p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Results</h2>
+
+    <h3 class="first">The mesh reaches places a classical NavMesh drops</h3>
+    <p class="intro">Drag the divider, turn the scan. The SE(2) NavMesh covers 45% to 137% more area. Its restricted regions join rooms that the classical mesh leaves cut off, so the largest connected region becomes up to three times as large.</p>
+    <div class="scene-tabs" id="compare-scenes" role="group" aria-label="Scene"></div>
+    <div class="two">
+      <div>
+        <div class="fig3d cover card flush" id="coverage">
+          <canvas id="coverage-canvas" aria-label="Scan with the SE(2) NavMesh on the left of the divider and the classical NavMesh on the right. Drag to turn."></canvas>
+          <span class="tag left">SE(2) NavMesh <b id="cov-ours"></b></span><span class="tag right">Classical NavMesh <b id="cov-other"></b></span>
+          <div class="cut" id="coverage-cut" role="slider" tabindex="0" aria-label="Divider between the two meshes" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+          <div id="coverage-loading" class="viewer-loading">Loading the scan…</div>
+        </div>
+        <ul class="legend under"><li><i style="background:#1f9486"></i>Every heading fits</li><li><i style="background:#5fb8ac"></i>Some headings fit</li><li><i style="background:#b57a00"></i>Circle fits</li><li><i style="background:linear-gradient(90deg,#a5d8d0 50%,#f6dc9a 50%)"></i>Cut off from the largest region</li></ul>
+        <p id="compare-facts" class="fine"></p>
+      </div>
+      <div class="chart">
+        <div class="chart-head"><h4>Traversable area, m²</h4><div class="seg small" id="area-metric" role="group" aria-label="Area measure"><button type="button" data-metric="largest">Largest region</button><button type="button" data-metric="total">Total</button></div></div>
+        <ul class="legend"><li><i style="background:#1f9486"></i>SE(2) NavMesh</li><li><i style="background:#b57a00"></i>Classical NavMesh</li></ul>
+        <div id="area-rows" class="bars"></div>
+        <details><summary>Show table</summary><div class="scroll"><table id="area-table"></table></div></details>
+      </div>
+    </div>
+
+    <h3>Fast planning, low-cost paths</h3>
+    <p class="intro">Path cost is the time the robot needs at its speed limits, so the planners can race. All four plan on the SE(2) NavMesh. ASA finds its path in about 0.1 s or less, the others get 100 s.</p>
+    <div class="scene-tabs" id="task-chips" role="group" aria-label="Benchmark task"></div>
+    <p id="task-text" class="task-text"></p>
+    <div class="two race-grid">
+      <div>
+        <div class="card flush" id="race">
+          <div class="fig3d cover"><canvas id="race-canvas" aria-label="Four robots walk the paths of four planners through a scanned building. Drag to turn."></canvas><div id="race-loading" class="viewer-loading">Loading the scan…</div></div>
+          <div class="transport"><button id="race-play" type="button" class="btn small primary">Start race</button><input id="race-time" type="range" min="0" max="1000" value="0" aria-label="Race time"><output id="race-clock">0 s</output></div>
+        </div>
+        <div id="race-rows" class="race-rows" role="group" aria-label="Planners, click to show or hide"></div>
+        <p class="fine">Example paths from a new run of the benchmark with the paper's code: the run with the median cost for each planner. Click a planner to hide it.</p>
+      </div>
+      <div class="chart">
+        <div class="chart-head"><h4 id="curve-title"></h4><div class="seg small" id="curve-metric" role="group" aria-label="Measure"><button type="button" data-metric="2">SPC</button><button type="button" data-metric="1">Success</button></div></div>
+        <div id="curve-legend" class="key-toggles" role="group" aria-label="Planners shown"></div>
+        <div id="curve-chart" class="plot"></div>
+        <p class="fine">SPC is the success rate weighted by inverse path cost: 1 means every run found the best known path. One color per algorithm: A*, ASA and names ending in SE2NM use the SE(2) NavMesh, the others a voxel map. RRT* and PRM were run with 1, 10 and 100 s.</p>
+        <details><summary>Show table</summary><div class="scroll"><table id="curve-table"></table></div></details>
+      </div>
+    </div>
+
+    <h3>Random start and goal poses</h3>
+    <div class="two">
+      <div>
+        <p>100 random start and goal pairs in each of two scenes, with 100 s for every planner. No planner solves more tasks than A* and ASA, and ASA's paths cost the least.</p>
+        <p>In the Gym, many pairs lie in parts of the building that are not connected. That is why no planner gets beyond 41% there.</p>
+        <p>PRM gains most from the mesh: its mean SPC rises from 0.29 to 0.45. Checking one state takes about 0.1 µs on the mesh and about 10 µs on a voxel map. RRT and RRT* stay about the same.</p>
+      </div>
+      <div class="chart">
+        <div class="chart-head"><h4>SPC on random tasks, higher is better</h4><div class="seg small" id="plan-where" role="group" aria-label="Scene"><button type="button" data-where="Studio">Studio</button><button type="button" data-where="Gym">Gym</button></div></div>
+        <p class="fine first">Names and colors as in the chart above.</p>
+        <div class="plan-head" aria-hidden="true"><span>Planner</span><span>Success</span><span>SPC</span></div>
+        <div id="plan-rows" class="bars"></div>
+        <details><summary>Show table</summary><div class="scroll"><table id="plan-table"></table></div></details>
+      </div>
+    </div>
+
+    <h3 id="refinement">Refinement makes the path cheaper</h3>
+    <div class="two">
+      <div>
+        <div class="seg" id="refine-steps" role="group" aria-label="Planning stage"><button type="button" data-step="0">First A*</button><button type="button" data-step="1">Straightened</button><button type="button" data-step="2">Refined</button></div>
+        <p id="refine-note" class="note" role="status"></p>
+        <dl class="big"><div><dd id="refine-mean">0%</dd><dt>mean cost, compared with the first path</dt></div><div><dd id="refine-len">0%</dd><dt>mean path length</dt></div></dl>
+        <p>Refinement adds less than 3% to the query time of A*.</p>
+      </div>
+      <div class="chart">
+        <div class="chart-head"><h4>The 139 random tasks that ASA solved</h4><ul class="legend"><li><i style="background:#9ecae1"></i>First A*</li><li><i style="background:#cf5a7e"></i>Straightened</li><li><i style="background:#3182bd"></i>Refined</li><li><i class="dash"></i>Unchanged</li></ul></div>
+        <div id="refine-chart" class="plot"></div>
+        <details><summary>Show table</summary><div class="scroll"><table id="refine-table"></table></div></details>
+      </div>
+    </div>
+
+    <h3>Local updates keep up as the map grows</h3>
+    <p class="intro">The garden walk shown above, 585 s long. Rebuilding the whole mesh misses the 4 Hz budget after about 100 s. Local updates average 83 ms and peak at 237&nbsp;ms.</p>
+    <div class="chart">
+      <div class="chart-head"><ul class="legend"><li><b>Global rebuild</b></li><li><i style="background:#3182bd"></i>Mesh construction</li><li><i style="background:#9ecae1"></i>Geometry loading</li></ul><ul class="legend"><li><b>Local update</b></li><li><i style="background:#5fa03c"></i>Mesh construction</li><li><i style="background:#bfe0a8"></i>Geometry loading</li></ul><button type="button" class="btn small" id="time-replay">Replay</button></div>
+      <div id="time-chart" class="plot"></div>
+      <p class="fine">Average of each part and slowest whole update (dark line) in each 1.5 s window.</p>
+      <details><summary>Show table</summary><div class="scroll"><table id="time-table"></table></div></details>
+    </div>
+  </div>
+</section>
+
+<section id="citation" class="band">
+  <div class="wrap narrow">
+    <h2>Cite</h2>
+<pre class="bibtex">@article{anonymous2026se2navmesh,
+  title   = {SE(2) Navigation Mesh},
+  author  = {Anonymous Authors},
+  journal = {Anonymous Submission},
+  year    = {2026}
+}</pre>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <img src="./static/brand/se2navmesh-name-icon-dark.svg" alt="SE(2) NavMesh" width="1313" height="320" loading="lazy">
+    <p>Anonymous project page. Scenes from the Habitat-Matterport 3D dataset.</p>
+  </div>
+</footer>
+
+</body>
+</html>
