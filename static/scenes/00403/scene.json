@@ -3,7 +3,7 @@
   "field": {
     "file": "field.bin",
     "record": "f32 x,y,z; u32 mask",
-    "cellCount": 7487,
+    "cellCount": 7254,
     "cellSize": 0.1,
     "yawBits": 20,
     "yawStepRad": 0.15707963267948966,
@@ -14,18 +14,18 @@
         0.019
       ],
       "max": [
-        25.413,
+        25.313,
         0.082,
         1.119
       ]
     }
   },
   "agent": {
-    "length": 0.93,
-    "width": 0.53,
-    "height": 0.89,
+    "length": 0.9,
+    "width": 0.5,
+    "height": 0.9,
     "maxClimb": 0.25,
-    "maxSlopeDeg": 30.0
+    "maxSlopeDeg": 30
   },
   "start": {
     "x": 15.854924,

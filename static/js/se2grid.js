@@ -7,7 +7,7 @@
  *   - only the tiles touched by an edit are rebuilt;
  *   - planning: A*, string pulling, then heading refinement along the straight path.
  * It is an illustration, not the C++ implementation behind the paper's numbers. */
-export const ROBOT = { length: 0.93, width: 0.53, vLong: 0.5, vLat: 0.1, omega: 0.5 };
+export const ROBOT = { length: 0.9, width: 0.5, vLong: 0.5, vLat: 0.1, omega: 0.5 };
 export const N_YAW = 40, N_HALF = 20, D_YAW = (2 * Math.PI) / N_YAW;
 export const FULL = (1 << N_HALF) - 1;
 const TILE = 16;

@@ -3,7 +3,7 @@
   "field": {
     "file": "field.bin",
     "record": "f32 x,y,z; u32 mask",
-    "cellCount": 15378,
+    "cellCount": 15016,
     "cellSize": 0.1,
     "yawBits": 20,
     "yawStepRad": 0.15707963267948966,
@@ -21,22 +21,22 @@
     }
   },
   "agent": {
-    "length": 0.93,
-    "width": 0.53,
-    "height": 0.89,
+    "length": 0.9,
+    "width": 0.5,
+    "height": 0.9,
     "maxClimb": 0.25,
-    "maxSlopeDeg": 30.0
+    "maxSlopeDeg": 30
   },
   "start": {
-    "x": 11.336187,
-    "y": -6.067692,
-    "z": -0.006727,
+    "x": -10.665237,
+    "y": -1.911585,
+    "z": 0.098398,
     "layer": 4
   },
   "goal": {
-    "x": 1.947659,
-    "y": -3.279814,
-    "z": 0.098971,
-    "layer": 16
+    "x": 0.751741,
+    "y": 0.300848,
+    "z": 0.098572,
+    "layer": 3
   }
 }

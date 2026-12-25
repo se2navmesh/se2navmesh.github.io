@@ -1,6 +1,6 @@
 /* The method, step by step: footprint masks, heading layers, and the three stages of ASA. */
 import { $, el, svgEl, choice, press, still, clamp, ease, onScreen, autoplay } from "./ui.js";
-import { footprintMask, L, W, CELL, SIZE, MID } from "./mask.js";
+import { footprintMask, BARE, L, W, CELL, SIZE, MID } from "./mask.js";
 import { isoView, tween, along } from "./iso.js";
 import { REGION, REGION_B, ACTIVE, FADED, OUTLINE, START, GOAL, PATH, EDGE, PULL, VERTEX, STAGE } from "./palette.js";
 
@@ -17,6 +17,7 @@ if (maskSvg) {
   const key = (x, y) => (y + MID) * SIZE + x + MID, wall = new Set();
   let yaw = 0, step = 9, preset = "door", grab = false; const cache = new Map();
   const maskOf = (i) => { const k = step + ":" + i; if (!cache.has(k)) cache.set(k, step ? footprintMask(i * step * rad, step * rad) : footprintMask(i * rad)); return cache.get(k); };
+  const bareOf = (i) => { const k = "bare" + step + ":" + i; if (!cache.has(k)) cache.set(k, step ? footprintMask(i * step * rad, step * rad, BARE) : footprintMask(i * rad, 0, BARE)); return cache.get(k); };  // covered from the middle of the cell
   const count = () => (step ? 360 / step : 360), index = () => { const n = count(); return ((Math.round(yaw / rad / (step || 1)) % n) + n) % n; };
   const fits = (i) => { const m = maskOf(i); for (const c of wall) if (m[c]) return false; return true; };
   maskSvg.setAttribute("viewBox", "0 0 " + (S + 2 * O) + " " + (S + 2 * O));
@@ -25,19 +26,23 @@ if (maskSvg) {
     const X = O + x * K, Y = O + (SIZE - 1 - y) * K, r = svgEl("rect", { x: X + 0.5, y: Y + 0.5, width: K - 1, height: K - 1, rx: 3, "data-cell": y * SIZE + x }), t = svgEl("text", { x: X + K / 2, y: Y + K / 2 + 4.5, "text-anchor": "middle" }, "0");
     grid.append(r, t); cells.push([r, t]);
   }
-  maskSvg.append(ring, grid, over);
+  maskSvg.append(grid, ring, over);
   const at = (a, r) => (C + Math.cos(a) * r).toFixed(1) + " " + (C - Math.sin(a) * r).toFixed(1);
   const box = (a, cls) => { const c = Math.cos(a), s = Math.sin(a), k = K / CELL; return svgEl("path", { class: cls, d: "M" + [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => { const x = u * L / 2, y = v * W / 2; return (C + (x * c - y * s) * k).toFixed(1) + " " + (C - (x * s + y * c) * k).toFixed(1); }).join("L") + "Z" }); };
+  // everywhere the robot can be: the box enlarged by half a cell to each side, for every heading of the step
+  const hull = (P) => { const q = [...P].sort((u, v) => u[0] - v[0] || u[1] - v[1]), half = (Q) => { const h = []; for (const p of Q) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(p); } h.pop(); return h; }; return [...half(q), ...half(q.reverse())]; };
+  const reach = (a) => { const c = Math.cos(a), s = Math.sin(a), k = K / CELL, P = []; for (const u of [-1, 1]) for (const v of [-1, 1]) for (const e of [-1, 1]) for (const f of [-1, 1]) { const x = u * L / 2, y = v * W / 2; P.push([C + (x * c - y * s) * k + e * K / 2, C - (x * s + y * c) * k + f * K / 2]); } return "M" + hull(P).map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z"; };
   function draw() {
-    const i = index(), m = maskOf(i), a = i * (step || 1) * rad; let hit = 0;
-    cells.forEach(([r, t], c) => { const on = m[c], w = wall.has(c); if (on && w) hit++; r.setAttribute("class", w ? (on ? "hit" : "wall") : on ? "on" : ""); t.textContent = on ? 1 : 0; t.setAttribute("class", w || on ? "lit" : ""); });
+    const i = index(), m = maskOf(i), core = bareOf(i), a = i * (step || 1) * rad; let hit = 0;
+    cells.forEach(([r, t], c) => { const on = m[c], w = wall.has(c); if (on && w) hit++; r.setAttribute("class", w ? (on ? "hit" : "wall") : on ? (core[c] ? "on" : "on near") : ""); t.textContent = on ? 1 : 0; t.setAttribute("class", w || on ? "lit" : ""); });
     ring.replaceChildren(); const n = step ? 360 / step : 40, w = 360 / n * rad; let open = 0;
     for (let q = 0; q < n; q++) {
       const ok = step ? fits(q) : fits(q * 9), mid = q * w, g = Math.min(0.02, w * 0.1); if (ok) open++;
       const now = step ? q === i : Math.round(i / 9) % 40 === q, r1 = R0, r2 = R0 + (now ? 22 : 15);
       ring.append(svgEl("path", { class: (ok ? "open" : "shut") + (now ? " now" : ""), d: step ? "M" + at(mid - w / 2 + g, r1) + "A" + r1 + " " + r1 + " 0 0 0 " + at(mid + w / 2 - g, r1) + "L" + at(mid + w / 2 - g, r2) + "A" + r2 + " " + r2 + " 0 0 1 " + at(mid - w / 2 + g, r2) + "Z" : "M" + at(mid - 0.012, r1) + "L" + at(mid + 0.012, r1) + "L" + at(mid + 0.012, r2) + "L" + at(mid - 0.012, r2) + "Z" }));
     }
-    over.replaceChildren(); if (step) over.append(box(a - step / 2 * rad, "sweep"), box(a + step / 2 * rad, "sweep")); over.append(box(step ? a : yaw, "body"));
+    over.replaceChildren(); const d = []; for (let q = 0, n = step ? Math.max(4, step / 3) : 0; q <= n; q++) d.push(reach(a + (n ? (q / n - 0.5) * step * rad : 0)));
+    const zone = svgEl("g", { class: "reach" }); zone.append(...d.map((p) => svgEl("path", { class: "edge", d: p })), ...d.map((p) => svgEl("path", { d: p }))); over.append(zone); if (step) over.append(box(a - step / 2 * rad, "sweep"), box(a + step / 2 * rad, "sweep")); over.append(box(step ? a : yaw, "body"), svgEl("rect", { class: "home", x: C - K / 2, y: C - K / 2, width: K, height: K, rx: 3 }));
     const p = Math.cos(step ? a : yaw), s = Math.sin(step ? a : yaw), f = (L / 2 - 0.09) * K / CELL; over.append(svgEl("circle", { class: "nose", cx: C + p * f, cy: C - s * f, r: 6 }));
     $("mask-count").textContent = m.reduce((x, y) => x + y, 0) + " of 225"; $("mask-open").textContent = open + " of " + n;
     const kind = open === n ? ["Safe", ""] : open ? ["Restricted", "restricted"] : ["Blocked", "blocked"], k = $("mask-kind"); k.textContent = kind[0]; k.className = "kind " + kind[1];

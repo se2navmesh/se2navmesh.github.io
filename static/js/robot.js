@@ -42,7 +42,7 @@ function roundedRect(l, w, r) {
 }
 
 /* length, width, height in metres; outline = white sticker edge (hero only); paint = body colours (top, end, side). */
-export function createQuadruped({ length = 0.93, width = 0.53, height = 0.89, outline = 0, paint = ["#ff7a5c", "#c8402a", "#e45d43"] } = {}) {
+export function createQuadruped({ length = 0.9, width = 0.5, height = 0.9, outline = 0, paint = ["#ff7a5c", "#c8402a", "#e45d43"] } = {}) {
   const root = new THREE.Group();
   const coral = isoMaterial(...paint);
   const navy = isoMaterial("#1e2a5c", "#0a1138", "#33437f");

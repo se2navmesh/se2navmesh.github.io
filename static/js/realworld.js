@@ -132,10 +132,11 @@ if (box) {
     const p = tab.parts[i];
     if (part) { seek(p.from + 0.01); return; }
     part = p; setPart(i, true); note.textContent = tab.note || "The surroundings are blurred on purpose.";
-    const [W, H] = tab.size, [x, y, w, h] = tab.cam || [0, 0, W, H]; cam.style.aspectRatio = w + " / " + h;
+    const [W, H] = tab.size, [x, y, w, h] = tab.cam || [0, 0, W, H], [mw, mh] = tab.map ? tab.data.size : tab.view.slice(2); cam.style.aspectRatio = w + " / " + h;
+    box.style.setProperty("--left", w / h + "fr"); box.style.setProperty("--right", mw / mh + "fr");   // both sides get the same height
     Object.assign(video.style, { width: W / w * 100 + "%", height: H / h * 100 + "%", left: -x / w * 100 + "%", top: -y / h * 100 + "%" }); cam.replaceChildren(video, badge);
     if (tab.map) buildMap(); else {
-      const c = el("canvas"), wrap = el("div", tab.view[2] === tab.cam[2] ? "real-view level" : "real-view"); [, , c.width, c.height] = tab.view; c.setAttribute("role", "img"); c.setAttribute("aria-label", tab.legend ? "The mesh growing around the robot, in time with the recording." : "The same gap from above."); wrap.append(c); view = { ctx: c.getContext("2d") };
+      const c = el("canvas"), wrap = el("div", "real-view"); [, , c.width, c.height] = tab.view; c.setAttribute("role", "img"); c.setAttribute("aria-label", tab.legend ? "The mesh growing around the robot, in time with the recording." : "The same gap from above."); wrap.append(c); view = { ctx: c.getContext("2d") };
       if (tab.legend) { const l = el("div", "real-legend"); for (const [k, t] of [["new", "just rebuilt"], ["old", "kept"]]) l.append(el("span", k, t)); wrap.append(l); }
       const first = new Image(), mine = view; first.onload = () => { if (view === mine && !ready) mine.ctx.drawImage(first, ...tab.view, 0, 0, tab.view[2], tab.view[3]); }; first.src = VID + tab.clip + ".webp"; side.replaceChildren(wrap);
     }

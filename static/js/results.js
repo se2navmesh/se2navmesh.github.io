@@ -25,43 +25,43 @@ if (plan) {
 // ── update time over one walk ───────────────────────────────────
 const box = $("time-chart");
 if (box) {
-  const T = 585.5, TOP = 1400;
-  let upto = 1, playing = false, svg, geo;
+  const T = 585.5, TOP = 600, LIMIT = 200;  // ms per update at 5 Hz
+  let upto = 1, playing = false, svg, geo, U2 = UPDATES[0];
   const draw = () => {
     const W = Math.max(300, box.clientWidth), H = W < 560 ? 260 : 320, m = { l: 48, r: W < 560 ? 14 : 92, t: 16, b: 38 };
     const x = (t) => m.l + (t / T) * (W - m.l - m.r), y = (v) => H - m.b - (v / TOP) * (H - m.t - m.b);
-    svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": "Update time in milliseconds over a 585 second walk. Local updates stay below 250 ms, global rebuilds pass it after about 100 s and reach 1.3 s." });
+    svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": "Update time in milliseconds over a 585 second walk with " + U2.cell + " cells. Local updates stay below 200 ms, global rebuilds pass it and reach " + Math.round(Math.max(...U2.global.map((p) => p[3]))) + " ms." });
     svg.append(svgEl("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, class: "panel" }));
-    for (const v of [0, 400, 800, 1200]) { svg.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: v ? "grid" : "axis" }), svgEl("text", { x: m.l - 8, y: y(v) + 4, class: "tick", "text-anchor": "end" }, v.toLocaleString("en"))); }
+    for (const v of [0, 200, 400, 600]) { svg.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: v ? "grid" : "axis" }), svgEl("text", { x: m.l - 8, y: y(v) + 4, class: "tick", "text-anchor": "end" }, v.toLocaleString("en"))); }
     for (let t = 0; t <= 500; t += W < 560 ? 200 : 100) svg.append(svgEl("text", { x: x(t), y: H - m.b + 18, class: "tick", "text-anchor": "middle" }, t));
     svg.append(svgEl("text", { x: W - m.r, y: H - 4, class: "tick", "text-anchor": "end" }, "Time into the walk (s)"), svgEl("text", { x: m.l, y: 10, class: "tick", "text-anchor": "start" }, "Update time (ms)"));
     const clip = svgEl("clipPath", { id: "walked" }), cr = svgEl("rect", { x: 0, y: 0, height: H, width: W }); clip.append(cr); svg.append(clip);
     const g = svgEl("g", { "clip-path": "url(#walked)" });
     for (const k of ["global", "local"]) {  // mesh construction, geometry loading on top of it, and the whole update as a line
-      const c = UPDATE[k], U = UPDATES[k], run = (f) => U.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(f(p)).toFixed(1)).join(""), close = "L" + x(U.at(-1)[0]) + " " + y(0) + "L" + x(U[0][0]) + " " + y(0) + "Z";
+      const c = UPDATE[k], U = U2[k], run = (f) => U.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(f(p)).toFixed(1)).join(""), close = "L" + x(U.at(-1)[0]) + " " + y(0) + "L" + x(U[0][0]) + " " + y(0) + "Z";
       g.append(svgEl("path", { d: run((p) => p[1] + p[2]) + close, fill: c.pale }), svgEl("path", { d: run((p) => p[2]) + close, fill: c.mid }), svgEl("path", { d: run((p) => p[3]), fill: "none", stroke: c.dark, "stroke-width": 1.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
     }
-    svg.append(g, svgEl("line", { x1: m.l, x2: W - m.r, y1: y(250), y2: y(250), class: "limit" }), svgEl("text", { x: m.l + 6, y: y(250) - 6, class: "note" }, "250 ms (4 Hz)"));
-    if (W >= 560) for (const [k, t] of [["global", "Global rebuild"], ["local", "Local update"]]) svg.append(svgEl("text", { x: W - m.r + 8, y: y(UPDATES[k].at(-1)[3]) + 4, class: "end" }, t));
+    svg.append(g, svgEl("line", { x1: m.l, x2: W - m.r, y1: y(LIMIT), y2: y(LIMIT), class: "limit" }), svgEl("text", { x: m.l + 6, y: y(LIMIT) - 6, class: "note" }, "200 ms (5 Hz)"));
+    if (W >= 560) for (const [k, t] of [["global", "Global rebuild"], ["local", "Local update"]]) svg.append(svgEl("text", { x: W - m.r + 8, y: y(U2[k].at(-1)[3]) + 4, class: "end" }, t));
     const cross = svgEl("g", { class: "cross" }), vl = svgEl("line", { y1: m.t, y2: H - m.b }), dots = ["global", "local"].map((k) => svgEl("circle", { r: 5, fill: UPDATE[k].dark, stroke: "#fff", "stroke-width": 2 }));
     cross.append(vl, ...dots); cross.style.display = "none"; svg.append(cross);
     box.replaceChildren(svg); geo = { x, y, m, W, cr, cross, vl, dots }; walked();
   };
   const walked = () => geo.cr.setAttribute("width", geo.x(T * upto));
   const show = (i, cx, cy) => {
-    const L = UPDATES.local[i], Gl = UPDATES.global[i]; geo.cross.style.display = ""; geo.vl.setAttribute("x1", geo.x(L[0])); geo.vl.setAttribute("x2", geo.x(L[0]));
+    const L = U2.local[i], Gl = U2.global[i]; geo.cross.style.display = ""; geo.vl.setAttribute("x1", geo.x(L[0])); geo.vl.setAttribute("x2", geo.x(L[0]));
     [Gl, L].forEach((p, j) => { geo.dots[j].setAttribute("cx", geo.x(p[0])); geo.dots[j].setAttribute("cy", geo.y(p[3])); });
-    showTip(cx, cy, Math.round(L[0]) + " s into the walk", [[UPDATE.global.dark, Math.round(Gl[3]) + " ms", "global rebuild"], [UPDATE.local.dark, Math.round(L[3]) + " ms", "local update"], [null, "250 ms", "4 Hz budget"]]);
+    showTip(cx, cy, Math.round(L[0]) + " s into the walk", [[UPDATE.global.dark, Math.round(Gl[3]) + " ms", "global rebuild"], [UPDATE.local.dark, Math.round(L[3]) + " ms", "local update"], [null, "200 ms", "5 Hz budget"]]);
   };
   box.addEventListener("pointermove", (e) => {
     const r = svg.getBoundingClientRect(), t = (((e.clientX - r.left) * (geo.W / r.width) - geo.m.l) / (geo.W - geo.m.l - geo.m.r)) * T;
     if (t < 0 || t > T) { out(); return; }
-    show(Math.max(0, Math.min(UPDATES.local.length - 1, Math.round((t / T) * UPDATES.local.length - 0.5))), e.clientX, r.top + 6);
+    show(Math.max(0, Math.min(U2.local.length - 1, Math.round((t / T) * U2.local.length - 0.5))), e.clientX, r.top + 6);
   });
   const out = () => { if (geo) geo.cross.style.display = "none"; hideTip(); };
   box.addEventListener("pointerleave", out); box.addEventListener("blur", out);
   let key = 200; box.tabIndex = 0;
-  box.addEventListener("keydown", (e) => { const d = { ArrowLeft: -8, ArrowRight: 8 }[e.key]; if (!d) return; e.preventDefault(); key = Math.max(0, Math.min(UPDATES.local.length - 1, key + d)); const r = svg.getBoundingClientRect(); show(key, r.left + geo.x(UPDATES.local[key][0]), r.top + 60); });
+  box.addEventListener("keydown", (e) => { const d = { ArrowLeft: -8, ArrowRight: 8 }[e.key]; if (!d) return; e.preventDefault(); key = Math.max(0, Math.min(U2.local.length - 1, key + d)); const r = svg.getBoundingClientRect(); show(key, r.left + geo.x(U2.local[key][0]), r.top + 60); });
   new ResizeObserver(draw).observe(box); draw();
   const replay = () => {
     if (playing || still) return; playing = true; const t0 = performance.now();
@@ -70,8 +70,9 @@ if (box) {
   };
   $("time-replay").addEventListener("click", replay);
   const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); replay(); } }, { threshold: 0.5 }); io.observe(box);
-  const near = (k, t) => UPDATES[k][Math.min(UPDATES[k].length - 1, Math.round((t / T) * UPDATES[k].length))];
-  fill($("time-table"), ["Time", "Local update", "Global rebuild"], [10, 50, 100, 200, 300, 400, 500, 580].map((t) => [t + " s", Math.round(near("local", t)[3]) + " ms", Math.round(near("global", t)[3]) + " ms"]));
+  const near = (u, k, t) => Math.round(u[k][Math.min(u[k].length - 1, Math.round((t / T) * u[k].length))][3]) + " ms";
+  fill($("time-table"), ["Time", ...UPDATES.flatMap((u) => ["Local, " + u.cell, "Global, " + u.cell])], [10, 50, 100, 200, 300, 400, 500, 580].map((t) => [t + " s", ...UPDATES.flatMap((u) => [near(u, "local", t), near(u, "global", t)])]));
+  choice($("time-cell"), "cell", (v) => { U2 = UPDATES[Number(v)]; draw(); }, 0);
 }
 
 // ── what refinement does to the cost ────────────────────────────

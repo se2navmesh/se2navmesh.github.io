@@ -9,11 +9,12 @@ import { createQuadruped } from "./robot.js";
 import { walkAlong } from "./route.js";
 import { PLANNER, REGION, FADED, OUTLINE, START, GOAL, EDGE } from "./palette.js";
 
+// view: azimuth and elevation from which the scan hides nothing of the robots on their way
 const TASKS = [
-  { id: "00114", place: "Garage", text: "Up a narrow staircase to the next floor.", view: [-60, 42] },
-  { id: "00403", place: "Store", text: "Out of a tight aisle and around the shelf.", view: [-60, 52] },
-  { id: "00473", place: "Gym", text: "Up one floor, by the stairs and through a narrow doorway.", view: [-60, 45] },
-  { id: "00654", place: "Forum", text: "Across the whole floor, through doorways and past furniture.", view: [-75, 50] },
+  { id: "00114", place: "Garage", text: "Up a narrow staircase to the next floor.", view: [140, 47] },
+  { id: "00403", place: "Store", text: "Out of a tight aisle and around the shelf.", view: [100, 45] },
+  { id: "00473", place: "Gym", text: "Up one floor, by the stairs and through a narrow doorway.", view: [-130, 63] },
+  { id: "00654", place: "Forum", text: "Across the whole floor, through doorways and past furniture.", view: [-120, 47] },
   { id: "00700", place: "Studio", text: "Open space, no tight passage. Here RRT-SE2NM finds a first path slightly sooner, but ASA's path costs less.", view: [-80, 48] },
 ];
 const RACERS = ["ASA", "PRM-SE2NM", "RRT*-SE2NM", "RRT-SE2NM"];
@@ -95,7 +96,8 @@ function raceView(DATA) {
     items.forEach((it) => prepare(it, DATA[i].paths[it.name]));
     end = Math.max(...items.map((it) => it.end)); rate = items[0].end / (still ? 6 : 7); items.forEach((it) => { it.bar.style.width = (100 * it.end) / end + "%"; });
     const a = items[0].P[0], b = items[0].P.at(-1); S.position.set(a[0], a[1], a[2] + 1); G.position.set(b[0], b[1], b[2] + 0.25); S.visible = G.visible = true;
-    st.fit(items.map((it) => it.wire), ...T.view, 0.8);
+    const tall = new THREE.Points(new THREE.BufferGeometry().setFromPoints(items.flatMap((it) => it.P.flatMap((p) => [-0.5, 0.5].flatMap((q) => [new THREE.Vector3(p[0] + q, p[1], p[2] + 1), new THREE.Vector3(p[0], p[1] + q, p[2] + 1)])))));
+    st.fit([...items.map((it) => it.wire), tall], ...T.view, 0.86); tall.geometry.dispose();   // room for the robots, not only for their paths
     t = still ? end : 0; ready = true; note.hidden = true; show(); if (seen && !still) setPlay(true); else auto();
   };
   if (location.search.includes("debug")) window.__race = { set: (v) => { seen = true; setPlay(false); t = v * end; show(); }, st };

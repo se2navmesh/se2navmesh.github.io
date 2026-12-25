@@ -246,7 +246,7 @@ function boot() {
     }
     robotShape(ctx, goal, true); if (tool === "move") handle(goal, GOAL);
     const p = here();
-    if (mode === "classic") { ctx.beginPath(); ctx.arc(p.x * k, p.y * k, 0.535 * k, 0, 7); ctx.fillStyle = "rgba(181,122,0,.18)"; ctx.fill(); ctx.strokeStyle = GOLD.mid; ctx.lineWidth = 0.025 * k; ctx.stroke(); }
+    if (mode === "classic") { ctx.beginPath(); ctx.arc(p.x * k, p.y * k, 0.515 * k, 0, 7); ctx.fillStyle = "rgba(181,122,0,.18)"; ctx.fill(); ctx.strokeStyle = GOLD.mid; ctx.lineWidth = 0.025 * k; ctx.stroke(); }
     robotShape(ctx, p, false); if (tool === "move" && !playing) handle(p, START);
     if (hover && !drag) {
       if (tool !== "move") { const b = brush(hover); ctx.strokeStyle = tool === "wall" ? "#101a4a" : "#c8402a"; ctx.lineWidth = 0.02 * k; ctx.strokeRect(b[0] * G.res * k, b[1] * G.res * k, (b[2] - b[0] + 1) * G.res * k, (b[3] - b[1] + 1) * G.res * k); }

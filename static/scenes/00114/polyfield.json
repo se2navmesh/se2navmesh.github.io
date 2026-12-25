@@ -10,14 +10,14 @@
   "yawStepRad": 0.15708,
   "cellSize": 0.1,
   "counts": {
-    "vertices": 10838,
-    "polygons": 2859,
-    "indices": 10838,
-    "neighbors": 9672
+    "vertices": 9934,
+    "polygons": 2629,
+    "indices": 9934,
+    "neighbors": 9000
   },
   "bounds": {
     "min": [-13.8881, -3.41464, 0.030316],
-    "max": [0.411897, 7.58536, 3.13032]
+    "max": [0.311897, 7.48536, 3.03032]
   },
   "sections": [
     "header: char[8] magic; u32 version, polyRefBytes, yawBits, vertexCount, polygonCount, indexCount, neighborCount; f32 yawStepRad, cellSize",

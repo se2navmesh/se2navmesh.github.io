@@ -81,6 +81,9 @@ if (canvas) {
   wait.observe(canvas);
 }
 
+// Start view of each scene: azimuth and elevation from which the scan hides the least of the robot on its way.
+const START_VIEW = { "00114": [-80, 46], "00403": [110, 48], "00473": [-70, 72], "00654": [80, 46], "00700": [110, 38], "00797": [120, 62] };
+
 async function boot() {
   // ── renderer / scene / camera ───────────────────────────────────
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -223,10 +226,10 @@ async function boot() {
     S.radius = Math.hypot(b.max[0]-b.min[0], b.max[1]-b.min[1], b.max[2]-b.min[2]) / 2;
     key.position.set(S.center.x + S.radius, S.center.y - S.radius, S.center.z + S.radius * 2.2);
     fill.position.set(S.center.x - S.radius, S.center.y + S.radius, S.center.z + S.radius);
-    frameView();
 
     // initial query = configured start/goal
     setQuery(scene.start, scene.goal);
+    frameView();
     applyToggles();
     colorCells();
     recolor(true);
@@ -1633,14 +1636,25 @@ async function boot() {
     if (message) setHint(message);
   }
 
-  function frameView() {
+  function frameView([azim, elev] = START_VIEW[S && S.meta.dir] || [-52, 42]) {
     if (!S) return;
-    // fit the scene's bounding sphere to the narrower side of the view
     const half = THREE.MathUtils.degToRad(camera.fov / 2), side = Math.min(1, camera.aspect);
     const b = S.scene.field.bounds, tall = Math.min(0.2, (b.max[2] - b.min[2]) * 0.06);
-    const d = (S.radius * (0.76 + tall)) / Math.sin(half) / side;
-    camera.position.set(S.center.x + d*0.46, S.center.y - d*0.58, S.center.z + d*0.67);
-    controls.target.copy(S.center); controls.update();
+    const whole = (S.radius * (0.76 + tall)) / Math.sin(half) / side;   // the scene's bounding sphere fits the narrower side
+    const a = THREE.MathUtils.degToRad(azim), e = THREE.MathUtils.degToRad(elev), c = S.center.clone(); let d = whole;
+    const back = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e));
+    if (S.route) {  // the route fills about half of the picture, so that the robot is easy to see
+      const right = new THREE.Vector3(-Math.sin(a), Math.cos(a), 0), up = new THREE.Vector3().crossVectors(back, right), tv = Math.tan(half), th = tv * camera.aspect, q = new THREE.Vector3();
+      const pts = S.route.map((p) => new THREE.Vector3(p.x, p.y, p.z + 0.4)); c.copy(new THREE.Box3().setFromPoints(pts).getCenter(q)); d = 20;
+      for (let n = 0; n < 10; n++) {
+        let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+        for (const p of pts) { q.copy(p).sub(c); const w = Math.max(0.2, d - q.dot(back)), x = q.dot(right) / w / th, y = q.dot(up) / w / tv; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        c.addScaledVector(right, ((x0 + x1) / 2) * th * d).addScaledVector(up, ((y0 + y1) / 2) * tv * d);
+        d = Math.min(whole, Math.max(9, d * Math.max((x1 - x0) / 2 / 0.55, (y1 - y0) / 2 / 0.45)));
+      }
+    }
+    camera.position.copy(c).addScaledVector(back, d);
+    controls.target.copy(c); controls.update();
   }
 
   // Follow camera: behind and above the robot, eased. When a wall is in the way it

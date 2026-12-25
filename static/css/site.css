@@ -155,11 +155,11 @@ figcaption { font-size: .9rem; color: var(--muted); margin-top: 10px; line-heigh
 text.pin { font: 600 15px var(--body); }
 .mask { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(210px, 1fr); gap: 18px; align-items: center; }
 #mask-svg { width: 100%; cursor: grab; touch-action: none; border-radius: 12px; }
-.mask-cells rect { fill: #f3f3f5; } .mask-cells rect.on { fill: #c3c8cd; } .mask-cells rect.wall { fill: #4d4d4d; } .mask-cells rect.hit { fill: var(--goal); }
+.mask-cells rect { fill: #f3f3f5; } .mask-cells rect.on { fill: #b9bfc5; } .mask-cells rect.near { fill: #dbdfe4; } .mask-robot .reach { opacity: .38; } .mask-robot .reach path { fill: #ffd9a0; } .mask-robot .reach .edge { stroke: #b36b00; stroke-width: 5; stroke-linejoin: round; } .mask-robot .home { fill: none; stroke: var(--ink); stroke-width: 2; } .mask-cells rect.wall { fill: #4d4d4d; } .mask-cells rect.hit { fill: var(--goal); }
 .mask-cells rect:hover { stroke: var(--ink); stroke-width: 2; }
 .mask-cells text { font: 500 12px var(--body); fill: #a9b0b6; pointer-events: none; } .mask-cells text.lit { fill: var(--ink); } .mask-cells .wall + text, .mask-cells .hit + text { fill: #fff; }
 .mask-robot { pointer-events: none; } .mask-robot .body { fill: rgba(255,122,92,.28); stroke: #d94f34; stroke-width: 3; stroke-linejoin: round; } .mask-robot .sweep { fill: none; stroke: #d94f34; stroke-width: 1.6; stroke-dasharray: 5 4; } .mask-robot .nose { fill: var(--ink); }
-#mask-svg .open { fill: var(--safe); } #mask-svg .shut { fill: #dfe2e5; } #mask-svg .shut.now { fill: var(--goal); }
+#mask-svg .open, #mask-svg .shut { pointer-events: none; stroke: #fff; stroke-width: 2; } #mask-svg .open { fill: var(--safe); } #mask-svg .shut { fill: #dfe2e5; } #mask-svg .shut.now { fill: var(--goal); }
 .lab-line { margin: 0 0 6px; font-size: .88rem; color: var(--muted); } .seg + .lab-line { margin-top: 14px; }
 .mini { margin: 16px 0 0; font-size: .92rem; } .mini div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); } .mini dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; } .mini .kind { margin: 0; }
 .bits { display: flex; align-items: center; gap: 22px; margin-top: 14px; } .bits table { width: auto; margin: 0; font-size: .9rem; } .bits .fine { margin: 0; }
@@ -168,13 +168,12 @@ text.pin { font: 600 15px var(--body); }
 .nextprev { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
 /* real-world runs */
-.real { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 24px; align-items: center; }
-.real-left { align-self: start; }
+.real { display: grid; grid-template-columns: minmax(0, var(--left, 1fr)) minmax(0, var(--right, 1fr)); gap: 20px 24px; align-items: start; }
 .real-cam { position: relative; overflow: hidden; border-radius: 14px; background: #e9eef9; } .real-cam video { position: absolute; display: block; max-width: none; object-fit: fill; } .real-cam > img { width: min(100%, 420px); margin-inline: auto; }
 .real-badge { position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 8px; background: rgba(10,17,56,.78); color: #fff; font: 500 .8rem/1.4 var(--body); font-variant-numeric: tabular-nums; }
 .real-text { margin: 14px 0 0; font-size: 1.02rem; font-weight: 500; line-height: 1.45; color: var(--ink); min-height: 2.9em; } .real-left .fine { margin-top: 4px; } .real-left .fine:empty { display: none; }
 .real-map { position: relative; width: 100%; } .real-map img, .real-map svg { position: absolute; inset: 0; width: 100%; height: 100%; } .real-map svg { overflow: visible; cursor: pointer; touch-action: pan-y; }
-.real-view { position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); } .real-view canvas { width: 100%; } :has(> .real-view.level) { align-self: start; }
+.real-view { position: relative; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); } .real-view canvas { display: block; width: 100%; }
 .real-legend { position: absolute; left: 0; bottom: 0; width: 24.8%; height: 36%; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-left: 12px; background: #fff; border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-top-right-radius: 12px; font: 500 .85rem/1.25 var(--body); color: var(--ink); }
 .real-legend span::before { content: ""; display: inline-block; width: .78em; height: .78em; margin-right: .45em; border-radius: 3px; background: #6f9f4c; } .real-legend .old::before { background: #5f7f94; }
 .real-label { position: absolute; padding: 3px 9px; border-radius: 8px; background: #fff; color: var(--ink); font: 500 .8rem/1.3 var(--body); transform: translate(-50%, -50%); box-shadow: 0 1px 5px rgba(16,26,74,.25); pointer-events: none; white-space: nowrap; }

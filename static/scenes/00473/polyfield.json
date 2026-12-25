@@ -10,10 +10,10 @@
   "yawStepRad": 0.15708,
   "cellSize": 0.1,
   "counts": {
-    "vertices": 16576,
-    "polygons": 4362,
-    "indices": 16576,
-    "neighbors": 14748
+    "vertices": 15749,
+    "polygons": 4134,
+    "indices": 15749,
+    "neighbors": 14250
   },
   "bounds": {
     "min": [-0.96867, -6.87614, -3.3329],

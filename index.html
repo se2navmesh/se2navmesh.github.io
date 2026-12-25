@@ -72,19 +72,19 @@
     </div>
   </div>
   <div class="wrap facts">
-    <div><strong>+80%</strong><span>traversable area on average, compared with a classical NavMesh</span></div>
+    <div><strong>+72%</strong><span>traversable area on average, compared with a classical NavMesh</span></div>
     <div><strong>40</strong><span>headings checked at every position</span></div>
-    <div><strong>83 ms</strong><span>average online update, for a 4 Hz target</span></div>
-    <div><strong>13%</strong><span>lower traversal cost after path refinement</span></div>
+    <div><strong>33 ms</strong><span>average online update, for a 5 Hz target</span></div>
+    <div><strong>11%</strong><span>lower traversal cost after path refinement</span></div>
   </div>
 </section>
 
 <section id="abstract" class="band">
   <div class="wrap narrow">
     <h2>Abstract</h2>
-    <p>Global navigation for ground robots in complex multi-level environments requires representations that accurately capture traversable regions while enabling efficient path planning. Current approaches present key limitations: Point clouds and volumetric occupancy maps lack explicit surface structure for traversability estimation, whereas direct pathfinding on dense triangle meshes is computationally prohibitive. Navigation meshes mitigate these challenges through polygonal abstraction of the underlying mesh, but assume yaw-invariant traversability, rendering them unsuitable for non-circular robots in constrained spaces.</p>
+    <p>Global navigation for legged robots in complex multi-level environments requires representations that accurately capture traversable regions while enabling efficient path planning. Current approaches present key limitations: Point clouds and volumetric occupancy maps lack explicit surface structure for traversability estimation, whereas direct pathfinding on dense triangle meshes is computationally prohibitive. Navigation meshes mitigate these challenges through polygonal abstraction of the underlying mesh, but assume yaw-invariant traversability, rendering them unsuitable for non-circular robots in constrained spaces.</p>
     <p>We propose <b>SE(2) Navigation Mesh (SE(2) NavMesh)</b>, a polygonal representation of traversable regions that encodes yaw-dependent traversability. Our method evaluates traversability using footprint masks and constructs a graph over yaw-specific layers with explicit translational and rotational connectivity. We also present an online method that incrementally updates the SE(2) NavMesh from streaming point clouds during concurrent geometry reconstruction. For pathfinding, we employ an <b>A*&ndash;String Pulling&ndash;A* (ASA)</b> procedure that exploits the polygonal geometry and feasible yaw channels of SE(2) NavMesh to refine an initial A* solution.</p>
-    <p>In simulation, the SE(2) NavMesh captures on average 80% more traversable area than classical NavMeshes and supports efficient graph search in constrained environments. Path refinement reduces geometric path length and traversal cost by 6.2% and 13% on average, respectively. Extensive real-world experiments on a physical robot validate real-time online generation and successful navigation across multiple environments.</p>
+    <p>In simulation, the SE(2) NavMesh captures on average 72% more traversable area than classical NavMeshes and supports efficient graph search in constrained environments. Path refinement reduces geometric path length and traversal cost by 5.6% and 11% on average, respectively. Extensive real-world experiments on a physical robot validate real-time online generation and successful navigation across multiple environments.</p>
   </div>
 </section>
 
@@ -126,7 +126,7 @@
         </div>
       </div>
     </div>
-    <p class="fine">A 2D illustration that runs in your browser, with the footprint (0.93 &times; 0.53 m), 40 headings and speed limits from the paper. The results below come from the full 3D system.</p>
+    <p class="fine">A 2D illustration that runs in your browser, with the footprint (0.90 &times; 0.50 m), 40 headings and speed limits from the paper. The results below come from the full 3D system.</p>
   </div>
 </section>
 
@@ -186,6 +186,7 @@
           <div class="seg small" id="mask-preset" role="group" aria-label="Obstacles"><button type="button" data-preset="door">Doorway</button><button type="button" data-preset="corner">Corner</button><button type="button" data-preset="clear">None</button></div>
           <dl class="mini"><div><dt>Cells covered</dt><dd id="mask-count"></dd></div><div><dt>Headings that fit</dt><dd id="mask-open"></dd></div><div><dt>This place is</dt><dd><span id="mask-kind" class="kind"></span></dd></div></dl>
           <p id="mask-note" class="fine"></p>
+          <p class="fine">The robot's center can be anywhere in the outlined middle cell, not only in its middle. The yellow shape is all the space it may need then. Every cell this shape touches counts as covered.</p>
           <p class="fine">Drag to turn the robot. Click cells to add or remove obstacles.</p>
         </div>
       </div>
@@ -280,7 +281,7 @@
     <h2>Results</h2>
 
     <h3 class="first">The mesh reaches places a classical NavMesh drops</h3>
-    <p class="intro">Drag the divider, or see what the SE(2) NavMesh adds. Turn the scan as you like. The SE(2) NavMesh covers 45% to 137% more area. Its restricted regions join rooms that the classical mesh leaves cut off, so the largest connected region becomes up to three times as large.</p>
+    <p class="intro">Drag the divider, or see what the SE(2) NavMesh adds. Turn the scan as you like. The SE(2) NavMesh covers 43% to 119% more area. Its restricted regions join rooms that the classical mesh leaves cut off, so the largest connected region becomes up to 2.9 times as large.</p>
     <div class="scene-tabs" id="compare-scenes" role="group" aria-label="Scene"></div>
     <div class="two">
       <div>
@@ -314,7 +315,7 @@
           <div class="transport"><button id="race-play" type="button" class="btn small primary">Start race</button><input id="race-time" type="range" min="0" max="1000" value="0" aria-label="Race time"><output id="race-clock">0 s</output></div>
         </div>
         <div id="race-rows" class="race-rows" role="group" aria-label="Planners, click to show or hide"></div>
-        <p class="fine">Example paths from a new run of the benchmark with the paper's code: the run with the median cost for each planner. Click a planner to hide it.</p>
+        <p class="fine">Example paths: for each planner, a run with a cost close to the paper's median. Click a planner to hide it.</p>
       </div>
       <div class="chart">
         <div class="chart-head"><h4 id="curve-title"></h4><div class="seg small" id="curve-metric" role="group" aria-label="Measure"><button type="button" data-metric="2">SPC</button><button type="button" data-metric="1">Success</button></div></div>
@@ -329,8 +330,8 @@
     <div class="two">
       <div>
         <p>100 random start and goal pairs in each of two scenes, with 100 s for every planner. No planner solves more tasks than A* and ASA, and ASA's paths cost the least.</p>
-        <p>In the Gym, many pairs lie in parts of the building that are not connected. That is why no planner gets beyond 41% there.</p>
-        <p>PRM gains most from the mesh: its mean SPC rises from 0.29 to 0.45. Checking one state takes about 0.1 µs on the mesh and about 10 µs on a voxel map. RRT and RRT* stay about the same.</p>
+        <p>In the Gym, many pairs lie in parts of the building that are not connected. That is why no planner gets beyond 35% there.</p>
+        <p>PRM gains most from the mesh: its mean SPC rises from 0.40 to 0.44. Checking one state is much faster on the mesh than on a voxel map. RRT and RRT* stay about the same.</p>
       </div>
       <div class="chart">
         <div class="chart-head"><h4>SPC on random tasks, higher is better</h4><div class="seg small" id="plan-where" role="group" aria-label="Scene"><button type="button" data-where="Studio">Studio</button><button type="button" data-where="Gym">Gym</button></div></div>
@@ -350,16 +351,16 @@
         <p>Refinement adds less than 3% to the query time of A*.</p>
       </div>
       <div class="chart">
-        <div class="chart-head"><h4>The 139 random tasks that ASA solved</h4><ul class="legend"><li><i style="background:#9ecae1"></i>First A*</li><li><i style="background:#cf5a7e"></i>Straightened</li><li><i style="background:#3182bd"></i>Refined</li><li><i class="dash"></i>Unchanged</li></ul></div>
+        <div class="chart-head"><h4>The 125 random tasks that ASA solved</h4><ul class="legend"><li><i style="background:#9ecae1"></i>First A*</li><li><i style="background:#cf5a7e"></i>Straightened</li><li><i style="background:#3182bd"></i>Refined</li><li><i class="dash"></i>Unchanged</li></ul></div>
         <div id="refine-chart" class="plot"></div>
         <details><summary>Show table</summary><div class="scroll"><table id="refine-table"></table></div></details>
       </div>
     </div>
 
     <h3>Local updates keep up as the map grows</h3>
-    <p class="intro">The garden walk shown above, 585 s long. Rebuilding the whole mesh misses the 4 Hz budget after about 100 s. Local updates rebuild only the parts around a change: they average 83 ms and peak at 237&nbsp;ms.</p>
+    <p class="intro">The garden walk shown above, 585 s long, replayed from its recording with a target of 5 updates per second. Rebuilding the whole mesh misses that target after about 340 s with 0.10 m cells, and after about 140 s with 0.05 m cells. Local updates rebuild only the parts around a change and always keep up: they average 33 ms and peak at 67&nbsp;ms, or 57 ms and 144&nbsp;ms with the smaller cells.</p>
     <div class="chart">
-      <div class="chart-head"><ul class="legend"><li><b>Global rebuild</b></li><li><i style="background:#3182bd"></i>Mesh construction</li><li><i style="background:#9ecae1"></i>Geometry loading</li></ul><ul class="legend"><li><b>Local update</b></li><li><i style="background:#5fa03c"></i>Mesh construction</li><li><i style="background:#bfe0a8"></i>Geometry loading</li></ul><button type="button" class="btn small" id="time-replay">Replay</button></div>
+      <div class="chart-head"><ul class="legend"><li><b>Global rebuild</b></li><li><i style="background:#3182bd"></i>Mesh construction</li><li><i style="background:#9ecae1"></i>Geometry loading</li></ul><ul class="legend"><li><b>Local update</b></li><li><i style="background:#5fa03c"></i>Mesh construction</li><li><i style="background:#bfe0a8"></i>Geometry loading</li></ul><div class="seg small" id="time-cell" role="group" aria-label="Cell size of the mesh"><button type="button" data-cell="0">0.10 m cells</button><button type="button" data-cell="1">0.05 m cells</button></div><button type="button" class="btn small" id="time-replay">Replay</button></div>
       <div id="time-chart" class="plot"></div>
       <p class="fine">Average of each part and slowest whole update (dark line) in each 1.5 s window.</p>
       <details><summary>Show table</summary><div class="scroll"><table id="time-table"></table></div></details>
