@@ -21,7 +21,7 @@ function boot() {
   const st = createStage(canvas, { background: 0xf3f6fe, minDistance: 4, maxDistance: 22 }), { scene } = st; st.camera.near = 1; st.camera.far = 60; st.camera.updateProjectionMatrix();   // thin layers need a fine depth range
   const G = new SE2Grid(64, 48, 0.1), T = G.tile, TW = G.tw, TH = G.th, R = 0.1, W = 6.4, H = 4.8;
   // ── the scene: boxes [x0, y0, z0, x1, y1, z1] ─────────────────
-  const WALLS = [[3.0, 0, 0, 3.2, 2.0, 1.2], [3.0, 2.7, 0, 3.2, 4.8, 1.2], [0.9, 3.4, 0, 1.9, 4.2, 0.6], [1.2, 0, 0, 1.6, 1.0, 0.8], [4.4, 0, 1.0, 4.6, 4.8, 1.2]];
+  const WALLS = [[3.0, 0, 0, 3.2, 1.9, 1.2], [3.0, 2.8, 0, 3.2, 4.8, 1.2], [0.9, 3.4, 0, 1.9, 4.2, 0.6], [1.2, 0, 0, 1.6, 1.0, 0.8], [4.4, 0, 1.0, 4.6, 4.8, 1.2]];
   const FLOORS = [[5.0, 2.6, 0, 5.4, 4.8, 0.2], [5.4, 2.6, 0, 6.4, 4.8, 0.4]];
   const high = (x, y) => (y > 2.6 && x > 5.4 ? 0.4 : y > 2.6 && x > 5.0 ? 0.2 : 0);
   G.occ.fill(0);
@@ -101,7 +101,7 @@ function boot() {
 
   // ── steering by hand ──────────────────────────────────────────
   /* What the camera sees: nearby tiles, and the next room only through the doorway. */
-  const sees = (x, y, tl, far = 1.4) => { if (Math.max(Math.abs(tl.x - x), Math.abs(tl.y - y)) >= far) return false; if ((x - 3.1) * (tl.x - 3.1) >= 0) return true; const h = y + (tl.y - y) * (3.1 - x) / (tl.x - x); return h > 2.0 && h < 2.7; };
+  const sees = (x, y, tl, far = 1.4) => { if (Math.max(Math.abs(tl.x - x), Math.abs(tl.y - y)) >= far) return false; if ((x - 3.1) * (tl.x - 3.1) >= 0) return true; const h = y + (tl.y - y) * (3.1 - x) / (tl.x - x); return h > 1.9 && h < 2.8; };
   const driver = createDriver(G, high, { speed: 0.85, spin: 1.5 }), walk = liveSteps(quad, (x, y) => high(x, y)), tour = createTour(G, high, driver, tiles, (x, y, tl) => sees(x, y, tl, 1.25));
   const box2 = $("pipe-stick"), pad = $("pipe-pad"), knob = pad.firstElementChild, says = $("pipe-hand"), count = $("pipe-mapped"), stick = { x: 0, y: 0 }, keys = new Set();
   let held = null, mine = false, idle = 0, mapping = true, wait = 0, shown = "";

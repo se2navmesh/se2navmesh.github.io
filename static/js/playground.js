@@ -10,13 +10,13 @@ export const PRESETS = {
     start: { x: 1.45, y: 1.75, yaw: Math.PI / 2 }, goal: { x: 8.25, y: 4.55, yaw: Math.PI / 2 },
   },
   corridor: {
-    walls: [[2.6, 0, 7.0, 2.6], [2.6, 3.3, 7.0, 6]],
+    walls: [[2.6, 0, 7.0, 2.5], [2.6, 3.4, 7.0, 6]],
     start: { x: 1.3, y: 1.3, yaw: Math.PI / 2 }, goal: { x: 8.3, y: 4.8, yaw: Math.PI / 2 },
   },
   clutter: {
-    walls: [[1.9, 0.9, 2.9, 1.9], [1.9, 2.7, 2.9, 3.7], [1.9, 4.5, 2.9, 5.4], [3.7, 0, 4.7, 1.1], [3.7, 1.9, 4.7, 2.8], [3.7, 3.6, 4.7, 4.6],
-      [5.5, 0.8, 6.5, 1.8], [5.5, 2.6, 6.5, 3.6], [5.5, 4.4, 6.5, 5.4], [7.3, 0, 8.1, 1.0], [7.3, 1.8, 8.1, 2.8], [7.3, 3.6, 8.1, 4.6]],
-    start: { x: 1.0, y: 1.2, yaw: Math.PI / 2 }, goal: { x: 8.9, y: 4.9, yaw: Math.PI / 2 },
+    walls: [[1.9, 0, 2.7, 0.7], [1.9, 1.7, 2.7, 2.6], [1.9, 3.6, 2.7, 4.4], [1.9, 5.4, 2.7, 6], [3.6, 0, 4.4, 1.3], [3.6, 2.3, 4.4, 3.6], [3.6, 4.6, 4.4, 6],
+      [5.3, 0, 6.1, 0.7], [5.3, 1.7, 6.1, 2.6], [5.3, 3.6, 6.1, 4.4], [5.3, 5.4, 6.1, 6], [7.0, 0, 7.8, 1.3], [7.0, 2.3, 7.8, 3.6], [7.0, 4.6, 7.8, 6]],
+    start: { x: 1.05, y: 1.25, yaw: Math.PI / 2 }, goal: { x: 8.85, y: 4.85, yaw: Math.PI / 2 },
   },
 };
 export function applyPreset(G, name) {
@@ -88,16 +88,17 @@ function boot() {
       }
       c.strokeStyle = "rgba(29,78,107,.42)"; c.lineWidth = Math.max(0.5, k / 130); c.strokeRect(X, Y, X2 - X, Y2 - Y);
     }
-    // walls: a face and a thin side, like the logo
-    const run = (dy, col) => {
+    // walls: a face and a thin side, like the logo; both inside the wall's own cells, so nothing looks closer than it is
+    const side = (x, y) => (y + 1 < G.h && !G.occ[(y + 1) * G.w + x] ? 0.07 * k : 0);
+    const run = (col, cut) => {
       c.fillStyle = col;
       for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) {
         if (!G.occ[y * G.w + x]) continue;
-        let a = x; while (a + 1 < G.w && G.occ[y * G.w + a + 1]) a++;
-        c.fillRect(x * r, y * r + dy, (a - x + 1) * r + 0.5, r + 0.5); x = a;
+        const s = cut(x, y); let a = x; while (a + 1 < G.w && G.occ[y * G.w + a + 1] && cut(a + 1, y) === s) a++;
+        c.fillRect(x * r, y * r, (a - x + 1) * r + 0.5, r - s + (s ? 0 : 0.5)); x = a;
       }
     };
-    run(0.07 * k, "#6f767d"); run(0, "#b5babf");
+    run("#6f767d", () => 0); run("#b5babf", side);
     meshDirty = false;
   }
 
@@ -241,7 +242,7 @@ function boot() {
     if (plan.ok) {
       const S = plan.stages;
       if (stage !== 0) line(S[0].pts, "rgba(29,78,107,.6)", 0.022 * k);
-      footprints(stage === 2 ? route.pts : S[stage].pts);
+      if (stage !== 1) footprints(stage === 2 ? route.pts : S[0].pts);  // the straightened path is positions only, its headings come in the last stage
       line(S[stage].pts, EDGE, 0.086 * k); line(S[stage].pts, STAGE_PATH[stage], 0.06 * k);
     }
     robotShape(ctx, goal, true); if (tool === "move") handle(goal, GOAL);
@@ -266,9 +267,10 @@ function boot() {
 
   // ── editing ───────────────────────────────────────────────────
   function brush(p) { const n = tool === "wall" ? 2 : 4, x = Math.round(p.x / G.res - n / 2), y = Math.round(p.y / G.res - n / 2); return [x, y, x + n - 1, y + n - 1]; }
-  function under(x, y, p) {
-    const dx = (x + 0.5) * G.res - p.x, dy = (y + 0.5) * G.res - p.y, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
-    return Math.abs(dx * c + dy * s) < ROBOT.length / 2 + 0.12 && Math.abs(-dx * s + dy * c) < ROBOT.width / 2 + 0.12;
+  function under(x, y, p) {  // a wall here would block the pose
+    const c = G.cellAt(p.x, p.y), m = G.masks[G.layer(p.yaw) % N_HALF], dx = x - c % G.w, dy = y - Math.floor(c / G.w);
+    for (let j = 0; j < m.length; j += 2) if (m[j] === dx && m[j + 1] === dy) return true;
+    return false;
   }
   function paint(a, b) {
     const val = tool === "wall" ? 1 : 0, n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.08)), now = here();

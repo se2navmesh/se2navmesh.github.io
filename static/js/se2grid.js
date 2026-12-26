@@ -7,6 +7,7 @@
  *   - only the tiles touched by an edit are rebuilt;
  *   - planning: A*, string pulling, then heading refinement along the straight path.
  * It is an illustration, not the C++ implementation behind the paper's numbers. */
+import { footprintMask, CELL, SIZE, MID } from "./mask.js";
 export const ROBOT = { length: 0.9, width: 0.5, vLong: 0.5, vLat: 0.1, omega: 0.5 };
 export const N_YAW = 40, N_HALF = 20, D_YAW = (2 * Math.PI) / N_YAW;
 export const FULL = (1 << N_HALF) - 1;
@@ -26,26 +27,21 @@ export class SE2Grid {
   }
 
   buildMasks() {
-    const { res } = this, R = Math.hypot(ROBOT.length, ROBOT.width) / 2, k = Math.ceil(R / res);
+    /* Every cell the robot can touch while its center is anywhere in the middle cell and its heading
+     * anywhere in the layer: the same masks as in the paper (mask.js), so a free cell is free of contact. */
+    const { res } = this, R = Math.hypot(ROBOT.length, ROBOT.width) / 2, k = MID;
+    if (Math.abs(res - CELL) > 1e-9) throw new Error("the masks are made for cells of " + CELL + " m");
     this.reach = k; this.masks = [];
-    const inside = (x, y, a) => {
-      const c = Math.cos(a), s = Math.sin(a);
-      return Math.abs(x * c + y * s) <= ROBOT.length / 2 && Math.abs(-x * s + y * c) <= ROBOT.width / 2;
-    };
     for (let i = 0; i < N_HALF; i++) {
-      const m = [];
-      for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) {
-        for (let q = -4; q <= 4; q++) {  // swept over +-half a yaw step
-          if (inside(x * res, y * res, (i + q / 8) * D_YAW)) { m.push(x, y); break; }
-        }
-      }
+      const m = [], on = footprintMask(i * D_YAW, D_YAW);
+      for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) if (on[(y + MID) * SIZE + x + MID]) m.push(x, y);
       // far cells first: they collide earliest
       const pairs = []; for (let j = 0; j < m.length; j += 2) pairs.push([m[j], m[j + 1]]);
       pairs.sort((a, b) => (b[0] ** 2 + b[1] ** 2) - (a[0] ** 2 + a[1] ** 2));
       this.masks.push(Int8Array.from(pairs.flat()));
     }
     const d = [];
-    for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) if (Math.hypot(x, y) * res <= R) d.push(x, y);
+    for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) if (Math.hypot(Math.max(0, Math.abs(x) - 1), Math.max(0, Math.abs(y) - 1)) * res < R - 1e-9) d.push(x, y);
     this.discMask = Int8Array.from(d);
   }
 
@@ -161,10 +157,18 @@ export class SE2Grid {
     return null;
   }
 
-  samples(a, b) {
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (this.res * 0.5))), out = [];
-    for (let i = 0; i <= n; i++) out.push(this.cellAt(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n));
-    return out;
+  /* Every cell the straight line from a to b runs through, in order, none skipped. */
+  crossed(a, b) {
+    const { res } = this, cut = [0, 1], out = [];
+    for (const [p, q] of [[a.x / res, b.x / res], [a.y / res, b.y / res]]) {
+      for (let v = Math.ceil(Math.min(p, q)); v <= Math.max(p, q); v++) if (p !== q) cut.push((v - p) / (q - p));
+    }
+    cut.sort((u, v) => u - v);
+    for (let i = 1; i < cut.length; i++) {
+      if (cut[i] - cut[i - 1] < 1e-9) continue;
+      const t = (cut[i] + cut[i - 1]) / 2; out.push(this.cellAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
+    }
+    return out.length ? out : [this.cellAt(a.x, a.y)];
   }
 
   /* Headings reachable from set r (Uint8Array(40)) by turning in place at cell c. */
@@ -178,7 +182,7 @@ export class SE2Grid {
   walk(set, a, b, classic) {  // headings that can slide from a to b, or null
     const r = Uint8Array.from(set);
     let last = -1;
-    for (const c of this.samples(a, b)) {
+    for (const c of this.crossed(a, b)) {
       if (c === last) continue; last = c;
       let any = 0;
       for (let l = 0; l < N_YAW; l++) { if (r[l] && !this.fits(c, l, classic)) r[l] = 0; any |= r[l]; }
@@ -235,9 +239,9 @@ export class SE2Grid {
     };
     cost[ls] = 0; via[ls] = ls; turn(0);
     for (let i = 1; i < n; i++) {
-      const o = i * N_YAW, q = o - N_YAW, c = this.cellAt(P[i].x, P[i].y), dx = P[i].x - P[i - 1].x, dy = P[i].y - P[i - 1].y;
+      const o = i * N_YAW, q = o - N_YAW, on = this.crossed(P[i - 1], P[i]), dx = P[i].x - P[i - 1].x, dy = P[i].y - P[i - 1].y;
       for (let l = 0; l < N_YAW; l++) {
-        if (cost[q + l] >= INF || !this.fits(c, l, classic)) continue;
+        if (cost[q + l] >= INF || !on.every((c) => this.fits(c, l, classic))) continue;
         cost[o + l] = cost[q + l] + this.move(dx, dy, l); via[o + l] = l;
       }
       turn(i);
